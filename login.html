@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amousou Connect - Authentification</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#0d6efd">
+    <meta name="description" content="Application familiale sécurisée - Gestion de la famille AMOUSSOU">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AmoussouConnect">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/logo.png">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .tracking-wide {
+            letter-spacing: 0.15rem;
+        }
+        .fw-extrabold {
+            font-weight: 800;
+        }
+        .login-card {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 1.5rem;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3);
+            border: none;
+            overflow: hidden;
+        }
+        .login-header {
+            background: linear-gradient(135deg, #0d6efd, #0b5ed7);
+            padding: 1.5rem;
+            text-align: center;
+            position: relative;
+        }
+        .login-body {
+            padding: 2rem;
+        }
+        .family-badge {
+            background: linear-gradient(135deg, #0d6efd, #6610f2);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: -40px auto 20px;
+            box-shadow: 0 10px 25px rgba(13, 110, 253, 0.3);
+        }
+        .btn-login {
+            background: linear-gradient(135deg, #0d6efd, #6610f2);
+            border: none;
+            padding: 12px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        .btn-login:hover {
+            transform: translateY(-2px);
+        }
+        .member-select {
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            font-weight: 500;
+        }
+        .admin-badge {
+            background: linear-gradient(135deg, #ffc107, #ff9800);
+            color: #78350f;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.2rem 0.6rem;
+            border-radius: 2rem;
+            margin-left: 0.5rem;
+        }
+        .chef-badge {
+            background: linear-gradient(135deg, #198754, #0d6efd);
+            color: white;
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 0.2rem 0.6rem;
+            border-radius: 2rem;
+            margin-left: 0.5rem;
+        }
+        .member-option {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .member-option-img {
+            width: 35px;
+            height: 35px;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+        /* Styles pour les noms des membres selon le sexe et rôle de chef */
+        .member-name-male {
+            color: #0dcaf0;  /* bleu clair */
+            font-weight: 600;
+        }
+        .member-name-female {
+            color: #dc3545;  /* rouge */
+            font-weight: 600;
+        }
+        .chef-name-special {
+            font-family: 'Cinzel', serif;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 2px rgba(0,0,0,0.2);
+        }
+        /* Appliquer la police spéciale au chef en plus de sa couleur */
+        .chef-name-special.member-name-male,
+        .chef-name-special.member-name-female {
+            font-family: 'Cinzel', serif;
+            font-weight: 800;
+        }
+        /* Ajustement pour l'affichage dans l'option du select (contenu HTML) */
+        .member-name-display {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            flex-wrap: wrap;
+        }
+        /* Style pour les options du select */
+        select.form-select option {
+            padding: 8px;
+        }
+        
+        /* Toast de statut de connexion */
+        .connection-toast {
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .connection-toast.online {
+            background: linear-gradient(135deg, #00c853, #00e676);
+            color: white;
+            animation: pulseOnline 2s infinite;
+        }
+        .connection-toast.offline {
+            background: linear-gradient(135deg, #ff1744, #ff5252);
+            color: white;
+            animation: pulseOffline 1.5s infinite;
+        }
+        .connection-toast.syncing {
+            background: linear-gradient(135deg, #ff9800, #ffb74d);
+            color: white;
+            animation: pulseSyncing 1s infinite;
+        }
+        
+        @keyframes pulseOnline {
+            0%, 100% { box-shadow: 0 4px 15px rgba(0,200,83,0.4); }
+            50% { box-shadow: 0 4px 25px rgba(0,200,83,0.7); }
+        }
+        @keyframes pulseOffline {
+            0%, 100% { box-shadow: 0 4px 15px rgba(255,23,68,0.4); }
+            50% { box-shadow: 0 4px 25px rgba(255,23,68,0.7); }
+        }
+        @keyframes pulseSyncing {
+            0%, 100% { box-shadow: 0 4px 15px rgba(255,152,0,0.4); }
+            50% { box-shadow: 0 4px 25px rgba(255,152,0,0.7); }
+        }
+        
+        .connection-icon {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+        .online .connection-icon { background: #fff; }
+        .offline .connection-icon { background: #fff; animation: blinkOffline 0.5s infinite; }
+        .syncing .connection-icon { background: #fff; animation: spin 0.8s infinite linear; }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        @keyframes blinkOffline {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <!-- Toast de statut de connexion -->
+    <div class="connection-toast online" id="connection-toast">
+        <span class="connection-icon"></span>
+        <span id="connection-text">🟢 En ligne - Connecté à Firebase</span>
+    </div>
+
+    <div class="container min-vh-100 d-flex align-items-center justify-content-center">
+        <div class="row justify-content-center w-100">
+            <div class="col-md-5 col-lg-4">
+                <div class="login-card">
+                    <div class="login-header">
+                        <h1 class="mb-0 text-white fw-extrabold tracking-wide" style="font-family: 'Cinzel', serif; font-size: 1.8rem; text-shadow: 0px 2px 4px rgba(0,0,0,0.3);">
+                            AMOUSSOU <span style="color: #ffd700;">CONNECT</span>
+                        </h1>
+                        <p class="text-white-50 small mt-1 mb-0">Espace familial sécurisé</p>
+                    </div>
+                    
+                    <div class="login-body">
+                        <div class="family-badge">
+                            <i class="bi bi-shield-lock-fill text-white fs-1"></i>
+                        </div>
+                        
+                        <h5 class="text-center fw-bold mb-4">Authentification</h5>
+                        
+                        <form id="login-form">
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-person-circle text-primary"></i> Sélectionnez votre profil
+                                </label>
+                                <select id="member-select" class="form-select member-select" required>
+                                    <option value="" disabled selected>-- Choisissez un membre --</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-key-fill text-primary"></i> Mot de passe secret
+                                </label>
+                                <input type="password" id="access-code" class="form-control" 
+                                       placeholder="Entrez votre code personnel" required>
+                                <div class="form-text text-muted small mt-2">
+                                    <i class="bi bi-info-circle"></i> Votre code personnel à 4 chiffres
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="remember-me">
+                                    <label class="form-check-label small text-muted" for="remember-me">
+                                        Se souvenir de moi
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary btn-login w-100 rounded-pill">
+                                <i class="bi bi-box-arrow-in-right"></i> Se connecter
+                            </button>
+                        </form>
+                        
+                        <div class="text-center mt-4">
+                            <small class="text-muted">
+                                <i class="bi bi-lock-fill"></i> Accès réservé à la famille AMOUSSOU
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+        <div id="app-toast" class="toast align-items-center text-white bg-dark border-0 rounded shadow bg-opacity-75" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-message"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        // Import Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+        import { getDatabase, ref, get, set, update, remove, onValue, off, goOnline, goOffline } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+        // Firebase configuration avec l'URL de la base de données explicite
+        const firebaseConfig = {
+            apiKey: "AIzaSyCvj8YFbkfYUS7sWrTQ5n-ap80cffu6fyw",
+            authDomain: "amoussou-connect.firebaseapp.com",
+            databaseURL: "https://amoussou-connect-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "amoussou-connect",
+            storageBucket: "amoussou-connect.firebasestorage.app",
+            messagingSenderId: "664962697947",
+            appId: "1:664962697947:web:5f400408e108c94bc9dafe"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+        
+        // Rendre disponible globalement
+        window.firebaseApp = app;
+        window.firebaseDB = database;
+        
+        // Références Firebase
+        const DB_REFS = {
+            members: ref(database, 'family_members'),
+            chefIdentity: ref(database, 'family_chef_identity'),
+            personalCodes: ref(database, 'family_personal_codes'),
+            secretCode: ref(database, 'family_secret_code')
+        };
+        
+        window.DB_REFS = DB_REFS;
+        
+        console.log('✅ Firebase initialisé avec succès');
+    </script>
+
+    <script type="module">
+        // Import pour le script principal
+        import { getDatabase, ref, get, set, update, onValue, off, goOnline, goOffline } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+        
+        // Attendre que Firebase soit initialisé
+        await new Promise(resolve => {
+            const checkFirebase = () => {
+                if (window.firebaseDB) {
+                    resolve();
+                } else {
+                    setTimeout(checkFirebase, 50);
+                }
+            };
+            checkFirebase();
+        });
+        
+        const database = window.firebaseDB;
+        const DB_REFS = window.DB_REFS;
+
+        // ==========================================
+        // GESTION DU STATUT DE CONNEXION
+        // ==========================================
+        const connectionToast = document.getElementById('connection-toast');
+        const connectionText = document.getElementById('connection-text');
+        let isOnline = navigator.onLine;
+        let isFirebaseConnected = true;
+        let syncInProgress = false;
+        
+        function updateConnectionStatus() {
+            if (!isOnline) {
+                connectionToast.className = 'connection-toast offline';
+                connectionText.innerHTML = '🔴 Hors ligne - Données locales';
+            } else if (syncInProgress) {
+                connectionToast.className = 'connection-toast syncing';
+                connectionText.innerHTML = '🟠 Synchronisation en cours...';
+            } else if (isFirebaseConnected) {
+                connectionToast.className = 'connection-toast online';
+                connectionText.innerHTML = '🟢 En ligne - Connecté à Firebase';
+            } else {
+                connectionToast.className = 'connection-toast offline';
+                connectionText.innerHTML = '🔴 Firebase inaccessible - Mode dégradé';
+            }
+        }
+        
+        // Surveiller la connexion réseau
+        window.addEventListener('online', () => {
+            isOnline = true;
+            updateConnectionStatus();
+            goOnline(database);
+            loadData();
+        });
+        
+        window.addEventListener('offline', () => {
+            isOnline = false;
+            updateConnectionStatus();
+            goOffline(database);
+        });
+        
+        // Surveiller la connexion Firebase
+        const connectedRef = ref(database, '.info/connected');
+        onValue(connectedRef, (snap) => {
+            isFirebaseConnected = snap.val() === true;
+            updateConnectionStatus();
+            if (isFirebaseConnected && isOnline) {
+                loadData();
+            }
+        });
+        
+        // Initialiser le statut
+        updateConnectionStatus();
+
+        // ==========================================
+        // FONCTIONS FIREBASE CRUD
+        // ==========================================
+        
+        // Lire les membres depuis Firebase
+        async function getMembersFromFirebase() {
+            try {
+                const snapshot = await get(DB_REFS.members);
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    // Convertir l'objet en tableau
+                    const membersArray = Object.values(data);
+                    console.log('📥 Membres chargés depuis Firebase:', membersArray.length);
+                    return membersArray;
+                }
+                console.log('📥 Aucun membre trouvé dans Firebase');
+                return [];
+            } catch (error) {
+                console.error('❌ Erreur lors du chargement des membres:', error);
+                return [];
+            }
+        }
+        
+        // Ajouter un membre dans Firebase
+        async function addMemberToFirebase(member) {
+            try {
+                const memberRef = ref(database, `family_members/${member.id}`);
+                await set(memberRef, member);
+                console.log('✅ Membre ajouté dans Firebase:', member.name);
+                return true;
+            } catch (error) {
+                console.error('❌ Erreur lors de l\'ajout du membre:', error);
+                return false;
+            }
+        }
+        
+        // Mettre à jour un membre dans Firebase
+        async function updateMemberInFirebase(member) {
+            try {
+                const memberRef = ref(database, `family_members/${member.id}`);
+                await update(memberRef, member);
+                console.log('✅ Membre mis à jour dans Firebase:', member.name);
+                return true;
+            } catch (error) {
+                console.error('❌ Erreur lors de la mise à jour du membre:', error);
+                return false;
+            }
+        }
+        
+        // Supprimer un membre de Firebase
+        async function deleteMemberFromFirebase(memberId) {
+            try {
+                const memberRef = ref(database, `family_members/${memberId}`);
+                await remove(memberRef);
+                console.log('✅ Membre supprimé de Firebase:', memberId);
+                return true;
+            } catch (error) {
+                console.error('❌ Erreur lors de la suppression du membre:', error);
+                return false;
+            }
+        }
+        
+        // Lire l'identité du chef depuis Firebase
+        async function getChefIdentityFromFirebase() {
+            try {
+                const snapshot = await get(DB_REFS.chefIdentity);
+                if (snapshot.exists()) {
+                    console.log('📥 Identité du chef chargée depuis Firebase');
+                    return snapshot.val();
+                }
+                console.log('📥 Aucune identité de chef trouvée');
+                return {
+                    name: "Atizoun Plateny AMOUSSOU",
+                    phone: "+229 01 97 74 40 35",
+                    photo: "papa.png"
+                };
+            } catch (error) {
+                console.error('❌ Erreur lors du chargement de l\'identité du chef:', error);
+                return {
+                    name: "Atizoun Plateny AMOUSSOU",
+                    phone: "+229 01 97 74 40 35",
+                    photo: "papa.png"
+                };
+            }
+        }
+        
+        // Mettre à jour l'identité du chef dans Firebase
+        async function updateChefIdentityInFirebase(chefData) {
+            try {
+                await set(DB_REFS.chefIdentity, chefData);
+                console.log('✅ Identité du chef mise à jour dans Firebase');
+                return true;
+            } catch (error) {
+                console.error('❌ Erreur lors de la mise à jour de l\'identité du chef:', error);
+                return false;
+            }
+        }
+        
+        // Lire les codes personnels depuis Firebase
+        async function getPersonalCodesFromFirebase() {
+            try {
+                const snapshot = await get(DB_REFS.personalCodes);
+                if (snapshot.exists()) {
+                    console.log('📥 Codes personnels chargés depuis Firebase');
+                    return snapshot.val();
+                }
+                console.log('📥 Aucun code personnel trouvé');
+                return {};
+            } catch (error) {
+                console.error('❌ Erreur lors du chargement des codes personnels:', error);
+                return {};
+            }
+        }
+        
+        // Mettre à jour les codes personnels dans Firebase
+        async function updatePersonalCodesInFirebase(codes) {
+            try {
+                await set(DB_REFS.personalCodes, codes);
+                console.log('✅ Codes personnels mis à jour dans Firebase');
+                return true;
+            } catch (error) {
+                console.error('❌ Erreur lors de la mise à jour des codes personnels:', error);
+                return false;
+            }
+        }
+        
+        // Lire le code secret global depuis Firebase
+        async function getSecretCodeFromFirebase() {
+            try {
+                const snapshot = await get(DB_REFS.secretCode);
+                if (snapshot.exists()) {
+                    console.log('📥 Code secret global chargé depuis Firebase');
+                    return snapshot.val();
+                }
+                console.log('📥 Code secret global non trouvé, utilisation par défaut');
+                return '1984';
+            } catch (error) {
+                console.error('❌ Erreur lors du chargement du code secret global:', error);
+                return '1984';
+            }
+        }
+        
+        // Mettre à jour le code secret global dans Firebase
+        async function updateSecretCodeInFirebase(code) {
+            try {
+                await set(DB_REFS.secretCode, code);
+                console.log('✅ Code secret global mis à jour dans Firebase');
+                return true;
+            } catch (error) {
+                console.error('❌ Erreur lors de la mise à jour du code secret global:', error);
+                return false;
+            }
+        }
+        
+        // Rendre les fonctions disponibles globalement
+        window.firebaseAPI = {
+            getMembers: getMembersFromFirebase,
+            addMember: addMemberToFirebase,
+            updateMember: updateMemberInFirebase,
+            deleteMember: deleteMemberFromFirebase,
+            getChefIdentity: getChefIdentityFromFirebase,
+            updateChefIdentity: updateChefIdentityInFirebase,
+            getPersonalCodes: getPersonalCodesFromFirebase,
+            updatePersonalCodes: updatePersonalCodesInFirebase,
+            getSecretCode: getSecretCodeFromFirebase,
+            updateSecretCode: updateSecretCodeInFirebase
+        };
+
+        // ==========================================
+        // CONFIGURATION - RÉCUPÉRATION DES DONNÉES
+        // ==========================================
+        let members = [];
+        let chefData = {};
+        let personalCodes = {};
+        let secretCodeGlobal = '1984'; // Code secret global par défaut
+        
+        // Charger les données depuis Firebase (source unique de vérité)
+        async function loadData() {
+            syncInProgress = true;
+            updateConnectionStatus();
+            
+            try {
+                // Charger les membres depuis Firebase
+                members = await getMembersFromFirebase();
+                
+                // Charger les informations du chef de famille depuis Firebase
+                chefData = await getChefIdentityFromFirebase();
+                
+                // Vérifier également si un membre a l'attribut isChef=true
+                const chefMember = members.find(m => m.isChef === true);
+                if (chefMember && (!chefData.name || chefData.name !== chefMember.name)) {
+                    chefData.name = chefMember.name;
+                    chefData.phone = chefMember.phone || chefData.phone;
+                    chefData.photo = chefMember.photo || chefData.photo;
+                    await updateChefIdentityInFirebase(chefData);
+                }
+                
+                // Charger les codes personnels des membres depuis Firebase
+                personalCodes = await getPersonalCodesFromFirebase();
+                
+                // Récupérer le code secret global depuis Firebase
+                const storedSecretCode = await getSecretCodeFromFirebase();
+                if (storedSecretCode) {
+                    secretCodeGlobal = storedSecretCode;
+                } else {
+                    secretCodeGlobal = '1984';
+                    await updateSecretCodeInFirebase(secretCodeGlobal);
+                }
+                
+                // Synchroniser les codes personnels
+                await syncPersonalCodesWithMembers();
+                
+                // Vérifier si le Chef a un code personnel
+                await ensureChefPersonalCode();
+                
+                console.log('✅ Données chargées depuis Firebase avec succès');
+            } catch (error) {
+                console.error('❌ Erreur lors du chargement des données:', error);
+            } finally {
+                syncInProgress = false;
+                updateConnectionStatus();
+            }
+        }
+        
+        // Synchroniser les codes personnels avec la liste des membres
+        async function syncPersonalCodesWithMembers() {
+            let updated = false;
+            members.forEach(member => {
+                if (!personalCodes[member.id] || !personalCodes[member.id].code) {
+                    if (isChefDeFamille(member)) {
+                        personalCodes[member.id] = { code: secretCodeGlobal };
+                    } else {
+                        if (!personalCodes[member.id]) {
+                            personalCodes[member.id] = { code: null };
+                        }
+                    }
+                    updated = true;
+                }
+            });
+            if (updated) {
+                await updatePersonalCodesInFirebase(personalCodes);
+            }
+        }
+        
+        // Garantir que le Chef a un code personnel
+        async function ensureChefPersonalCode() {
+            const chefMember = members.find(m => isChefDeFamille(m));
+            if (chefMember) {
+                if (!personalCodes[chefMember.id] || !personalCodes[chefMember.id].code) {
+                    personalCodes[chefMember.id] = { code: secretCodeGlobal };
+                    await updatePersonalCodesInFirebase(personalCodes);
+                    console.log("Code personnel du Chef initialisé avec", secretCodeGlobal);
+                } else {
+                    if (personalCodes[chefMember.id].code !== secretCodeGlobal) {
+                        secretCodeGlobal = personalCodes[chefMember.id].code;
+                        await updateSecretCodeInFirebase(secretCodeGlobal);
+                    }
+                }
+            }
+        }
+        
+        // Vérifier si un membre est le chef de famille
+        function isChefDeFamille(member) {
+            if (member.isChef === true) {
+                return true;
+            }
+            return member.name === chefData.name;
+        }
+        
+        // Fonction pour obtenir le sexe du membre de manière standardisée
+        function getMemberGender(member) {
+            if (member.gender === 'M' || member.gender === 'male' || member.sexe === 'Homme' || member.sexe === 'Masculin') {
+                return 'male';
+            } else if (member.gender === 'F' || member.gender === 'female' || member.sexe === 'Femme' || member.sexe === 'Féminin') {
+                return 'female';
+            }
+            return 'male'; // Par défaut
+        }
+        
+        // Fonction pour obtenir la classe CSS du nom selon le sexe et le rôle chef
+        function getNameClass(member) {
+            let baseClass = '';
+            const gender = getMemberGender(member);
+            
+            if (gender === 'male') {
+                baseClass = 'member-name-male';
+            } else if (gender === 'female') {
+                baseClass = 'member-name-female';
+            } else {
+                baseClass = 'member-name-male';
+            }
+            
+            if (isChefDeFamille(member)) {
+                return baseClass + ' chef-name-special';
+            }
+            return baseClass;
+        }
+        
+        // Afficher la liste déroulante des membres
+        function renderMemberSelect() {
+            const select = document.getElementById('member-select');
+            if (!select) return;
+            
+            const sortedMembers = [...members].sort((a, b) => a.name.localeCompare(b.name));
+            
+            select.innerHTML = '<option value="" disabled selected>-- Choisissez un membre --</option>';
+            
+            sortedMembers.forEach(member => {
+                const option = document.createElement('option');
+                option.value = member.id;
+                
+                const nameClass = getNameClass(member);
+                const isChef = isChefDeFamille(member);
+                
+                const memberNameHtml = `<span class="${nameClass}">${escapeHtml(member.name)}</span>`;
+                const chefBadgeHtml = isChef ? '<span class="chef-badge"><i class="bi bi-crown-fill"></i> CHEF DE FAMILLE</span>' : '';
+                const hasCode = personalCodes[member.id] && personalCodes[member.id].code;
+                const codeIndicator = hasCode ? '<span class="badge bg-info text-dark ms-1" style="font-size:0.6rem;"><i class="bi bi-key-fill"></i></span>' : '';
+                
+                option.innerHTML = `
+                    <div class="member-option">
+                        <img src="${member.photo || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" class="member-option-img" onerror="this.src='https://cdn-icons-png.flaticon.com/512/149/149071.png'">
+                        <div class="member-name-display">
+                            ${memberNameHtml}
+                            ${codeIndicator}
+                            ${chefBadgeHtml}
+                        </div>
+                    </div>
+                `;
+                
+                select.appendChild(option);
+            });
+        }
+        
+        // Fonction utilitaire pour échapper les caractères HTML
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Afficher un toast de notification
+        function showToast(message, isError = false) {
+            const toastEl = document.getElementById('app-toast');
+            const toastMessageEl = document.getElementById('toast-message');
+            if (!toastEl || !toastMessageEl) return;
+            
+            toastMessageEl.innerHTML = message;
+            toastEl.classList.remove('bg-dark', 'bg-danger');
+            toastEl.classList.add(isError ? 'bg-danger' : 'bg-dark');
+            
+            const bsToast = new bootstrap.Toast(toastEl, { delay: 3000 });
+            bsToast.show();
+            
+            setTimeout(() => {
+                toastEl.classList.remove('bg-danger');
+                toastEl.classList.add('bg-dark');
+            }, 3000);
+        }
+        
+        // Vérifier le code personnel d'un membre
+        function verifyMemberCode(memberId, inputCode) {
+            const member = members.find(m => m.id === memberId);
+            if (!member) return false;
+            
+            if (isChefDeFamille(member)) {
+                const memberCode = personalCodes[memberId];
+                if (memberCode && memberCode.code) {
+                    return memberCode.code === inputCode;
+                }
+                return inputCode === secretCodeGlobal;
+            }
+            
+            const memberCode = personalCodes[memberId];
+            if (memberCode && memberCode.code) {
+                return memberCode.code === inputCode;
+            }
+            
+            console.log("Aucun code personnel défini pour le membre:", member.name);
+            return false;
+        }
+        
+        // Enregistrer la session
+        function saveSession(member) {
+            localStorage.setItem('family_auth', 'authenticated');
+            localStorage.setItem('family_current_member', JSON.stringify({
+                id: member.id,
+                name: member.name,
+                role: isChefDeFamille(member) ? 'chef' : 'member'
+            }));
+            
+            if (document.getElementById('remember-me').checked) {
+                localStorage.setItem('family_auth_remember', 'true');
+                localStorage.setItem('family_last_member', member.id.toString());
+            } else {
+                localStorage.removeItem('family_last_member');
+            }
+        }
+        
+        // Gérer la connexion
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const memberId = parseInt(document.getElementById('member-select').value);
+            const accessCode = document.getElementById('access-code').value;
+            
+            if (!memberId) {
+                showToast("❌ Veuillez sélectionner un membre", true);
+                return;
+            }
+            
+            if (!accessCode || accessCode.length === 0) {
+                showToast("❌ Veuillez entrer votre code personnel", true);
+                return;
+            }
+            
+            const member = members.find(m => m.id === memberId);
+            if (!member) {
+                showToast("❌ Membre introuvable", true);
+                return;
+            }
+            
+            if (verifyMemberCode(memberId, accessCode)) {
+                saveSession(member);
+                showToast("✅ Connexion réussie ! Redirection en cours...");
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 1000);
+            } else {
+                showToast("❌ Code personnel incorrect. Veuillez réessayer.", true);
+                document.getElementById('access-code').value = '';
+                document.getElementById('access-code').focus();
+            }
+        }
+        
+        // Vérifier si déjà connecté
+        function checkExistingSession() {
+            const isAuthenticated = localStorage.getItem('family_auth') === 'authenticated';
+            if (isAuthenticated) {
+                window.location.href = 'index.html';
+            }
+        }
+        
+        // Restaurer le dernier membre sélectionné
+        function restoreLastMember() {
+            const lastMemberId = localStorage.getItem('family_last_member');
+            if (lastMemberId && document.getElementById('member-select')) {
+                const select = document.getElementById('member-select');
+                for (let i = 0; i < select.options.length; i++) {
+                    if (select.options[i].value === lastMemberId) {
+                        select.selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+        }
+        
+        // Écouter les changements Firebase en temps réel
+        function setupFirebaseListeners() {
+            // Écouter les changements des membres
+            onValue(DB_REFS.members, async (snapshot) => {
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    members = Object.values(data);
+                    console.log('🔄 Membres mis à jour en temps réel:', members.length);
+                    renderMemberSelect();
+                    restoreLastMember();
+                }
+            });
+            
+            // Écouter les changements des codes personnels
+            onValue(DB_REFS.personalCodes, (snapshot) => {
+                if (snapshot.exists()) {
+                    personalCodes = snapshot.val();
+                    console.log('🔄 Codes personnels mis à jour en temps réel');
+                    renderMemberSelect();
+                }
+            });
+            
+            // Écouter les changements du code secret
+            onValue(DB_REFS.secretCode, (snapshot) => {
+                if (snapshot.exists()) {
+                    secretCodeGlobal = snapshot.val();
+                    console.log('🔄 Code secret global mis à jour en temps réel');
+                }
+            });
+            
+            // Écouter les changements de l'identité du chef
+            onValue(DB_REFS.chefIdentity, (snapshot) => {
+                if (snapshot.exists()) {
+                    chefData = snapshot.val();
+                    console.log('🔄 Identité du chef mise à jour en temps réel');
+                    renderMemberSelect();
+                }
+            });
+        }
+        
+        // Initialisation
+        async function initializeApp() {
+            checkExistingSession();
+            await loadData();
+            renderMemberSelect();
+            restoreLastMember();
+            setupFirebaseListeners();
+            
+            // Configurer le formulaire
+            const form = document.getElementById('login-form');
+            if (form) {
+                form.addEventListener('submit', handleLogin);
+            }
+            
+            // Ajouter un message d'information si aucun membre n'est configuré
+            if (members.length === 0) {
+                showToast("ℹ️ Aucun membre configuré. Veuillez contacter l'administrateur.", false);
+            } else {
+                const membersWithoutCode = members.filter(m => {
+                    if (isChefDeFamille(m)) return false;
+                    return !personalCodes[m.id] || !personalCodes[m.id].code;
+                });
+                if (membersWithoutCode.length > 0) {
+                    console.log("Certains membres n'ont pas encore de code personnel configuré:", 
+                                membersWithoutCode.map(m => m.name).join(', '));
+                }
+            }
+        }
+        
+        // Démarrer l'application
+        initializeApp();
+        
+        // Rendre les fonctions disponibles globalement pour la compatibilité
+        window.loadData = loadData;
+        window.renderMemberSelect = renderMemberSelect;
+        window.restoreLastMember = restoreLastMember;
+    </script>
+
+    <!-- PWA Registration -->
+    <script>
+        // Enregistrer le Service Worker pour la PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                // Vérifier si le Service Worker existe avant de l'enregistrer
+                navigator.serviceWorker.getRegistrations().then((registrations) => {
+                    // Ne pas réenregistrer si déjà présent
+                    if (registrations.length > 0) {
+                        console.log('✅ Service Worker déjà enregistré');
+                        return;
+                    }
+                    
+                    // Essayer d'enregistrer le Service Worker
+                    navigator.serviceWorker.register('/sw.js')
+                        .then((registration) => {
+                            console.log('✅ Service Worker enregistré avec succès:', registration.scope);
+                            
+                            // Vérifier les mises à jour du Service Worker
+                            registration.addEventListener('updatefound', () => {
+                                const newWorker = registration.installing;
+                                console.log('🔄 Nouveau Service Worker en cours d\'installation...');
+                                
+                                newWorker.addEventListener('statechange', () => {
+                                    if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                        console.log('🆕 Nouvelle version disponible !');
+                                    }
+                                });
+                            });
+                        })
+                        .catch((error) => {
+                            // Ignorer l'erreur si le Service Worker n'est pas trouvé (développement local)
+                            console.log('ℹ️ Service Worker non enregistré (probablement en développement):', error.message);
+                        });
+                });
+            });
+            
+            // Gérer les mises à jour du Service Worker
+            let refreshing = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!refreshing) {
+                    refreshing = true;
+                    console.log('🔄 Service Worker mis à jour, rechargement de la page...');
+                    window.location.reload();
+                }
+            });
+        } else {
+            console.log('ℹ️ Service Worker non supporté par ce navigateur');
+        }
+        
+        // Gérer l'installation de la PWA
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Empêcher l'affichage automatique de la bannière
+            e.preventDefault();
+            // Stocker l'événement pour l'utiliser plus tard
+            deferredPrompt = e;
+            
+            // Afficher un message personnalisé si nécessaire
+            console.log('💡 PWA prête à être installée');
+        });
+        
+        // Détecter si l'application est en mode standalone (installée)
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            console.log('📱 Application exécutée en mode PWA installée');
+        }
+    </script>
+</body>
+</html>

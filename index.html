@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amousou Connect - Accueil | Tableau de Bord Familial</title>
+    <link rel="manifest" href="manifest.json">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Montserrat', sans-serif; background: #f0f2f5; }
+        .tracking-wide { letter-spacing: 0.15rem; }
+        .fw-extrabold { font-weight: 800; }
+        .object-fit-cover { object-fit: cover; }
+        
+        /* Cartes statistiques - taille réduite au maximum */
+        .stat-card {
+            background: white;
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: none;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.05);
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+        
+        /* Section rapide */
+        .quick-info {
+            background: linear-gradient(135deg, #0d6efd, #0b5ed7);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            color: white;
+        }
+        
+        /* Liste des événements récents */
+        .event-list {
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .event-item {
+            padding: 0.75rem;
+            border-bottom: 1px solid #e9ecef;
+            transition: background 0.2s;
+        }
+        .event-item:hover {
+            background: #f8f9fa;
+        }
+        
+        /* Badges */
+        .badge-generation {
+            background: #0d6efd;
+            color: white;
+            font-size: 0.7rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 2rem;
+        }
+        
+        /* Style pour les statistiques des professions */
+        .profession-stats {
+            border-top: 1px solid rgba(255,255,255,0.2);
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+        }
+        .profession-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            margin-bottom: 0.3rem;
+        }
+        .profession-badge {
+            background: rgba(255,255,255,0.2);
+            border-radius: 2rem;
+            padding: 0.2rem 0.5rem;
+            font-size: 0.7rem;
+        }
+        
+        /* Style pour le bouton de déconnexion */
+        .logout-btn {
+            transition: all 0.2s ease;
+        }
+        .logout-btn:hover {
+            background-color: #dc3545;
+            border-color: #dc3545;
+        }
+
+        /* Styles additionnels pour la barre de navigation et utilisateur connecté */
+        .nav-link {
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: color 0.2s ease;
+        }
+        .nav-link.active {
+            color: #0d6efd !important;
+            border-bottom: 2px solid #0d6efd;
+        }
+        .user-connected-display {
+            font-size: 0.7rem;
+            max-width: 180px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Animation d'impulsion pour le badge de connectivité permanent */
+        @keyframes network-pulse {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+        }
+        .pulse-animated {
+            animation: network-pulse 2s infinite ease-in-out;
+        }
+        
+        @keyframes pulse-glow-online {
+            0% { box-shadow: 0 0 4px #00ff00; transform: scale(1); }
+            50% { box-shadow: 0 0 12px #00ff00; transform: scale(1.03); }
+            100% { box-shadow: 0 0 4px #00ff00; transform: scale(1); }
+        }
+        @keyframes pulse-glow-offline {
+            0% { box-shadow: 0 0 4px #ff0000; transform: scale(1); }
+            50% { box-shadow: 0 0 12px #ff0000; transform: scale(1.03); }
+            100% { box-shadow: 0 0 4px #ff0000; transform: scale(1); }
+        }
+        .network-status-toast-mini {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.05rem;
+            padding: 3px 10px;
+            border-radius: 50px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+        .status-online-mini {
+            background-color: rgba(0, 255, 0, 0.15);
+            color: #39FF14;
+            border: 1px solid #00ff00;
+            animation: pulse-glow-online 2s infinite ease-in-out;
+        }
+        .status-offline-mini {
+            background-color: rgba(255, 0, 0, 0.15);
+            color: #FF3131;
+            border: 1px solid #ff0000;
+            animation: pulse-glow-offline 2s infinite ease-in-out;
+        }
+        .blink-dot {
+            width: 6px;
+            height: 6px;
+            background-color: currentColor;
+            border-radius: 50%;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <div id="permanent-network-toast" class="bg-success text-white text-center py-1 small fw-bold tracking-wider pulse-animated" style="font-size: 0.7rem; transition: background-color 0.4s ease;">
+        <i class="bi bi-cloud-check-fill"></i> APPLICATION CONNECTÉE AU CLOUD EN TEMPS RÉEL
+    </div>
+
+    <header class="bg-dark text-white py-4 shadow-sm border-bottom border-primary border-3">
+        <div class="container">
+            <div class="row align-items-center gy-3">
+                <div class="col-md-5 d-flex align-items-center">
+                    <div class="position-relative me-3">
+                        <img src="papa.png" id="chef-display-photo" alt="Atizoun Plateny AMOUSSOU" class="rounded-circle border border-2 border-primary object-fit-cover shadow" style="width: 75px; height: 75px; min-width: 75px;">
+                        <span class="position-absolute bottom-0 end-0 bg-success border border-white rounded-circle p-2" title="Chef de Famille en ligne"></span>
+                    </div>
+                    <div>
+                        <h5 class="mb-1 text-primary fw-bold" style="font-family: 'Montserrat', sans-serif;">
+                            <span id="chef-display-name">Atizoun Plateny AMOUSSOU</span>
+                        </h5>
+                        <p class="mb-0 small text-light opacity-75">
+                            <i class="bi bi-person-badge-fill text-primary"></i> Chef de Famille
+                        </p>
+                        <p class="mb-0 small text-light opacity-75 d-flex align-items-center gap-1">
+                            <button class="btn btn-xs btn-primary py-0 px-1 rounded style-sm" style="font-size: 0.7rem;" onclick="triggerPhoneCall()" title="Appeler et copier le numéro"><i class="bi bi-telephone-outbound-fill"></i> Appeler</button>
+                            <span id="chef-display-phone">+229 01 97 74 40 35</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-center">
+                    <h1 class="mb-0 text-white fw-extrabold tracking-wide" style="font-family: 'Cinzel', serif; font-size: 2.2rem; text-shadow: 0px 2px 4px rgba(0,0,0,0.5);">
+                        AMOUSSOU <span class="text-primary">CONNECT</span>
+                    </h1>
+                    <p class="small text-light opacity-75 mt-1">Tableau de Bord Familial</p>
+                    <div id="pwa-network-toast" class="network-status-toast-mini status-online-mini">
+                        <span class="blink-dot"></span> <span id="network-toast-text">En Ligne</span>
+                    </div>
+                    <button id="pwa-install-btn" class="btn btn-warning btn-sm fw-bold rounded-pill shadow-sm mt-1 px-3 d-none">
+                        <i class="bi bi-download"></i> Installer l'application
+                    </button>
+                </div>
+
+                <div class="col-md-3 text-md-end">
+                    <div class="d-flex gap-2 align-items-center justify-content-end">
+                        <div class="d-flex flex-column align-items-end">
+                            <div class="text-light opacity-75 mb-1 user-connected-display" id="user-connected-name" title="Utilisateur connecté">
+                                <i class="bi bi-circle-fill text-success" style="font-size: 0.5rem;"></i> Invité
+                            </div>
+                            <button class="btn btn-outline-danger btn-sm rounded-pill logout-btn" onclick="logout()" title="Se déconnecter">
+                                <i class="bi bi-box-arrow-right"></i> Déconnexion
+                            </button>
+                        </div>
+                        <div class="bg-secondary bg-opacity-25 p-2 rounded border border-secondary border-opacity-50">
+                            <div class="small text-uppercase tracking-wider text-primary fw-bold" style="font-size: 0.75rem;">Horloge Familiale</div>
+                            <div id="current-date" class="small text-white opacity-90 fw-semibold">Chargement date...</div>
+                            <div id="family-chronometer" class="fs-4 fw-bold text-warning font-monospace mt-1">00:00:00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary border-opacity-25 shadow-sm">
+        <div class="container">
+            <span class="navbar-brand d-lg-none small text-muted text-uppercase tracking-wider">Navigation</span>
+            <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="index.html"><i class="bi bi-house-door-fill"></i> Accueil</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-light opacity-90" href="membres.html"><i class="bi bi-people-fill"></i> Liste des Membres</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-light opacity-90" href="maj.html"><i class="bi bi-pencil-square"></i> Mise à jour</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-light opacity-90" href="trombinoscope.html"><i class="bi bi-images"></i> Trombinoscope</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-light opacity-90" href="configuration.html"><i class="bi bi-gear-fill"></i> Configuration</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container my-4">
+        <div class="row g-2 mb-4" id="stats-container">
+            <div class="col">
+                <div class="stat-card d-flex align-items-center">
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary me-2">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.6rem;">Total</div>
+                        <div class="stat-value" id="stat-total">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="stat-card d-flex align-items-center">
+                    <div class="stat-icon bg-success bg-opacity-10 text-success me-2">
+                        <i class="bi bi-heart-fill"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.6rem;">Vivants</div>
+                        <div class="stat-value" id="stat-vivants">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="stat-card d-flex align-items-center">
+                    <div class="stat-icon bg-danger bg-opacity-10 text-danger me-2">
+                        <i class="bi bi-flower1"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.6rem;">Décédés</div>
+                        <div class="stat-value" id="stat-decedes">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="stat-card d-flex align-items-center">
+                    <div class="stat-icon bg-warning bg-opacity-10 text-warning me-2">
+                        <i class="bi bi-gender-ambiguous"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.6rem;">H/F</div>
+                        <div class="stat-value" id="stat-gender">0/0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="stat-card d-flex align-items-center">
+                    <div class="stat-icon bg-info bg-opacity-10 text-info me-2">
+                        <i class="bi bi-diagram-3-fill"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.6rem;">Générations</div>
+                        <div class="stat-value" id="stat-generations">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="stat-card d-flex align-items-center">
+                    <div class="stat-icon bg-success bg-opacity-10 text-success me-2">
+                        <i class="bi bi-hearts"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.6rem;">Mariages</div>
+                        <div class="stat-value" id="stat-mariages">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="stat-card d-flex align-items-center">
+                    <div class="stat-icon bg-secondary bg-opacity-10 text-secondary me-2">
+                        <i class="bi bi-calendar-event"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.6rem;">Anniv. mois</div>
+                        <div class="stat-value" id="stat-anniversaires-mois">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-5">
+                <div class="quick-info h-100">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-info-circle-fill fs-3 me-2"></i>
+                        <h5 class="mb-0 fw-bold">Synthèse Rapide</h5>
+                    </div>
+                    <div id="quick-summary">
+                        <div class="mb-2"><i class="bi bi-cup-hot-fill me-2"></i> <span id="quick-ancetres">0</span> ancêtres fondateurs</div>
+                        <div class="mb-2"><i class="bi bi-tree-fill me-2"></i> <span id="quick-enfants">0</span> descendants directs</div>
+                        <div class="mb-2"><i class="bi bi-person-arms-up me-2"></i> Âge moyen : <span id="quick-age-moyen">0</span> ans</div>
+                        <div><i class="bi bi-building me-2"></i> <span id="quick-origines">0</span> lieux d'origine différents</div>
+                        <div id="profession-stats-container" class="profession-stats"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <div class="stat-card h-100">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-calendar-heart-fill text-danger me-2"></i> Prochains Événements</h6>
+                    <div id="events-list" class="event-list">
+                        <div class="text-center text-muted py-3">Chargement...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+        <div id="app-toast" class="toast align-items-center text-white bg-dark border-0 rounded shadow bg-opacity-75" role="alert">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-message"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+        import { getDatabase, ref, onValue, set, push, update, remove } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+        // Configuration Firebase fournie
+        const firebaseConfig = {
+            apiKey: "AIzaSyCvj8YFbkfYUS7sWrTQ5n-ap80cffu6fyw",
+            authDomain: "amoussou-connect.firebaseapp.com",
+            projectId: "amoussou-connect",
+            storageBucket: "amoussou-connect.firebasestorage.app",
+            messagingSenderId: "664962697947",
+            appId: "1:664962697947:web:5f400408e108c94bc9dafe",
+            databaseURL: "https://amoussou-connect-default-rtdb.europe-west1.firebasedatabase.app/"
+        };
+
+        // Initialisation de l'application Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const membersRef = ref(db, 'family_members');
+        const chefRef = ref(db, 'family_chef_identity');
+
+        // Mémoire interne de l'état de l'application (Source de vérité)
+        let cloudMembersList = [];
+        let chefIdentity = { name: "Atizoun Plateny AMOUSSOU", phone: "+229 01 97 74 40 35", photo: "papa.png" };
+
+        // Écoute temps réel des données sur Firebase Realtime Database
+        onValue(membersRef, (snapshot) => {
+            const data = snapshot.val();
+            if (!data) {
+                cloudMembersList = [];
+            } else {
+                cloudMembersList = Object.keys(data).map(key => {
+                    const item = data[key];
+                    if (item && !item.firebaseKey) item.firebaseKey = key;
+                    return item;
+                }).filter(Boolean);
+            }
+            // Déclenchement de la mise à jour globale des statistiques de l'UI
+            updateAllStatistics();
+        });
+        
+        onValue(chefRef, (snapshot) => {
+            if (snapshot.exists()) {
+                chefIdentity = snapshot.val();
+                updateChefDisplay();
+            } else {
+                set(chefRef, chefIdentity);
+            }
+        });
+
+        function updateChefDisplay() {
+            document.getElementById('chef-display-name').textContent = chefIdentity.name;
+            document.getElementById('chef-display-phone').textContent = chefIdentity.phone;
+            document.getElementById('chef-display-photo').src = chefIdentity.photo;
+        }
+
+        // Liaison de l'état applicatif global avec la source cloud
+        window.getCloudMembers = () => cloudMembersList;
+
+        // Définition des fonctions CRUD globalisées sur l'objet window pour l'accessibilité inter-pages
+        window.addMemberCloud = function(newMember) {
+            const newRef = push(membersRef);
+            return set(newRef, newMember);
+        };
+
+        window.updateMemberCloud = function(idOrKey, updatedData) {
+            const memberRef = ref(db, `family_members/${idOrKey}`);
+            return update(memberRef, updatedData);
+        };
+
+        window.deleteMemberCloud = function(idOrKey) {
+            const memberRef = ref(db, `family_members/${idOrKey}`);
+            return remove(memberRef);
+        };
+    </script>
+
+    <script>
+        // ==========================================
+        // SYSTÈME D'AUTHENTIFICATION & DROITS
+        // ==========================================
+        let currentUserSession = null;
+
+        (function checkAuthentication() {
+            const publicPages = ['login.html', 'login-member.html'];
+            const currentPage = window.location.pathname.split('/').pop();
+            
+            if (!publicPages.includes(currentPage)) {
+                const isAuthenticated = localStorage.getItem('family_auth') === 'authenticated';
+                if (!isAuthenticated) {
+                    window.location.href = 'login.html';
+                } else {
+                    const sessionData = localStorage.getItem('family_current_member');
+                    if (sessionData) {
+                        currentUserSession = JSON.parse(sessionData);
+                    }
+                }
+            }
+        })();
+
+        function logout() {
+            localStorage.removeItem('family_auth');
+            localStorage.removeItem('family_auth_remember');
+            localStorage.removeItem('family_user');
+            localStorage.removeItem('family_current_member');
+            window.location.href = 'login.html';
+        }
+
+        // Configuration du pool des noms (statique pour la structure)
+        let parsedPool = [
+            { name: "Atizoun Plateny AMOUSSOU", isAncestor: false },
+            { name: "Dieudonné AMOUSSOU", isAncestor: false },
+            { name: "Cayole AMOUSSOU", isAncestor: false },
+            { name: "Aménie AMOUSSOU", isAncestor: false },
+            { name: "Casmir AMOUSSOU", isAncestor: true },
+            { name: "Marie TOSSOUKPE", isAncestor: true }
+        ];
+
+        const APP_STATE = {
+            get members() { 
+                // Récupération dynamique de la liste synchronisée Firebase ou fallback temporaire local
+                if (window.getCloudMembers && window.getCloudMembers().length > 0) {
+                    return window.getCloudMembers();
+                }
+                return JSON.parse(localStorage.getItem('family_members')) || []; 
+            },
+            namesPool: parsedPool
+        };
+
+        // ==========================================
+        // INITIALISATION DES COMPOSANTS ET SYNC ÉCRANS
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initClock();
+            displayConnectedUser();
+            updateAllStatistics();
+            initNetworkMonitoring();
+            initPWAInstallation();
+            updateNetworkBadge();
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'family_members' || e.key === 'family_names_pool') {
+                    updateAllStatistics();
+                }
+                if (e.key === 'family_current_member') {
+                    const sessionData = localStorage.getItem('family_current_member');
+                    currentUserSession = sessionData ? JSON.parse(sessionData) : null;
+                    displayConnectedUser();
+                }
+            });
+        });
+
+        // Surveillance permanente de la connectivité réseau
+        function initNetworkMonitoring() {
+            const networkToast = document.getElementById('permanent-network-toast');
+            
+            function updateNetworkStatus() {
+                if (navigator.onLine) {
+                    networkToast.classList.remove('bg-danger');
+                    networkToast.classList.add('bg-success');
+                    networkToast.innerHTML = '<i class="bi bi-cloud-check-fill"></i> APPLICATION CONNECTÉE AU CLOUD EN TEMPS RÉEL';
+                    showToast("🌐 Vous êtes de nouveau en ligne. Synchronisation active.");
+                } else {
+                    networkToast.classList.remove('bg-success');
+                    networkToast.classList.add('bg-danger');
+                    networkToast.innerHTML = '<i class="bi bi-wifi-off"></i> MODE HORS LIGNE - ACCÈS CACHE LOCAL SECURE';
+                    showToast("⚠️ Connexion perdue. L'application utilise les données sécurisées du cache.");
+                }
+            }
+
+            window.addEventListener('online', updateNetworkStatus);
+            window.addEventListener('offline', updateNetworkStatus);
+            
+            // Check initial
+            if (!navigator.onLine) {
+                networkToast.classList.remove('bg-success');
+                networkToast.classList.add('bg-danger');
+                networkToast.innerHTML = '<i class="bi bi-wifi-off"></i> MODE HORS LIGNE - ACCÈS CACHE LOCAL SECURE';
+            }
+        }
+        
+        function updateNetworkBadge() {
+            const networkToast = document.getElementById('pwa-network-toast');
+            const networkText = document.getElementById('network-toast-text');
+            if (!networkToast || !networkText) return;
+
+            if (navigator.onLine) {
+                networkToast.className = "network-status-toast-mini status-online-mini";
+                networkText.textContent = "En Ligne";
+            } else {
+                networkToast.className = "network-status-toast-mini status-offline-mini";
+                networkText.textContent = "Hors Ligne";
+                showToast("⚠️ Connexion interrompue.", true);
+            }
+        }
+        window.addEventListener('online', updateNetworkBadge);
+        window.addEventListener('offline', updateNetworkBadge);
+
+        // Gestionnaire d'installation intelligente PWA
+        function initPWAInstallation() {
+            let deferredPrompt;
+            const installBtn = document.getElementById('pwa-install-btn');
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                if (installBtn) {
+                    installBtn.classList.remove('d-none');
+                }
+            });
+
+            if (installBtn) {
+                installBtn.addEventListener('click', async () => {
+                    if (!deferredPrompt) return;
+                    deferredPrompt.prompt();
+                    const { outcome } = await deferredPrompt.userChoice;
+                    if (outcome === 'accepted') {
+                        installBtn.classList.add('d-none');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+
+            window.addEventListener('appinstalled', () => {
+                if (installBtn) installBtn.classList.add('d-none');
+                showToast("🎉 AmoussouConnect installé avec succès sur votre appareil !");
+            });
+        }
+
+        function displayConnectedUser() {
+            const userDisplayEl = document.getElementById('user-connected-name');
+            if (userDisplayEl && currentUserSession) {
+                const roleBadge = currentUserSession.role === 'chef' ? ' (Chef)' : '';
+                userDisplayEl.innerHTML = `<i class="bi bi-circle-fill text-success" style="font-size: 0.5rem;"></i> ${escapeHtml(currentUserSession.name)}${roleBadge}`;
+                userDisplayEl.title = `Connecté en tant que : ${currentUserSession.name} ${roleBadge}`;
+            }
+        }
+
+        function triggerPhoneCall() {
+            const chefName = document.getElementById('chef-display-name').textContent;
+            const phoneNumber = document.getElementById('chef-display-phone').textContent.replace(/\s+/g, '');
+            navigator.clipboard.writeText(document.getElementById('chef-display-phone').textContent).then(() => {
+                showToast(`📋 Numéro du Chef ${chefName} copié.`);
+                window.location.href = `tel:${phoneNumber}`;
+            }).catch(() => {
+                window.location.href = `tel:${phoneNumber}`;
+            });
+        }
+
+        function initClock() {
+            const dateEl = document.getElementById('current-date');
+            const chronoEl = document.getElementById('family-chronometer');
+            setInterval(() => {
+                const now = new Date();
+                dateEl.textContent = now.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                chronoEl.textContent = now.toLocaleTimeString('fr-FR');
+            }, 1000);
+        }
+
+        // ==========================================
+        // STATISTIQUES ET SYNTHÈSE CALCULÉES
+        // ==========================================
+        function updateAllStatistics() {
+            const members = APP_STATE.members;
+            if (!members || members.length === 0) return;
+            
+            const total = members.length;
+            const vivants = members.filter(m => m.vital === 'vivant').length;
+            const decedes = members.filter(m => m.vital === 'décédé').length;
+            const hommes = members.filter(m => m.gender === 'M').length;
+            const femmes = members.filter(m => m.gender === 'F').length;
+            
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-vivants').textContent = vivants;
+            document.getElementById('stat-decedes').textContent = decedes;
+            document.getElementById('stat-gender').textContent = `${hommes}/${femmes}`;
+            
+            const getDepth = (member, membersList, visited = new Set()) => {
+                if (visited.has(member.id)) return 1;
+                visited.add(member.id);
+                const children = membersList.filter(m => m.fatherName === member.name || m.motherName === member.name);
+                if (children.length === 0) return 1;
+                return 1 + Math.max(...children.map(child => getDepth(child, membersList, visited)));
+            };
+            
+            const ancestors = members.filter(m => (!m.fatherName || m.fatherName === '') && (!m.motherName || m.motherName === ''));
+            let maxGenerations = 0;
+            ancestors.forEach(anc => {
+                const depth = getDepth(anc, members);
+                if (depth > maxGenerations) maxGenerations = depth;
+            });
+            document.getElementById('stat-generations').textContent = maxGenerations || 1;
+            
+            const mariages = members.filter(m => m.isMarried === true && m.spouseName).length;
+            document.getElementById('stat-mariages').textContent = Math.floor(mariages / 2) || 0;
+            
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const anniversairesMois = members.filter(m => {
+                if (!m.birthdate || m.vital === 'décédé') return false;
+                const birthMonth = parseInt(m.birthdate.split('-')[1]) - 1;
+                return birthMonth === currentMonth;
+            }).length;
+            document.getElementById('stat-anniversaires-mois').textContent = anniversairesMois;
+            
+            const ancetresCount = members.filter(m => (!m.fatherName || m.fatherName === '') && (!m.motherName || m.motherName === '')).length;
+            const enfantsCount = members.filter(m => m.fatherName && m.fatherName !== '' && m.motherName && m.motherName !== '').length;
+            document.getElementById('quick-ancetres').textContent = ancetresCount;
+            document.getElementById('quick-enfants').textContent = enfantsCount;
+            
+            const vivantsList = members.filter(m => m.vital === 'vivant' && m.birthdate);
+            let ageSum = 0;
+            vivantsList.forEach(m => {
+                const birth = new Date(m.birthdate);
+                let age = now.getFullYear() - birth.getFullYear();
+                const monthDiff = now.getMonth() - birth.getMonth();
+                if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < birth.getDate())) age--;
+                if (age > 0) ageSum += age;
+            });
+            const ageMoyen = vivantsList.length > 0 ? Math.round(ageSum / vivantsList.length) : 0;
+            document.getElementById('quick-age-moyen').textContent = ageMoyen;
+            
+            const origines = new Set();
+            members.forEach(m => {
+                if (m.birthplace && m.birthplace.trim()) origines.add(m.birthplace.trim());
+                if (m.fatherOrigin && m.fatherOrigin.trim()) origines.add(m.fatherOrigin.trim());
+                if (m.motherOrigin && m.motherOrigin.trim()) origines.add(m.motherOrigin.trim());
+            });
+            document.getElementById('quick-origines').textContent = origines.size;
+            
+            updateProfessionStatistics(members);
+            updateUpcomingEvents(members, now);
+        }
+        
+        function updateProfessionStatistics(members) {
+            const professionStatsContainer = document.getElementById('profession-stats-container');
+            if (!professionStatsContainer) return;
+            
+            const membersWithProfession = members.filter(m => m.profession && m.profession.trim() !== '');
+            
+            if (membersWithProfession.length === 0) {
+                professionStatsContainer.innerHTML = `
+                    <div class="profession-item">
+                        <span><i class="bi bi-briefcase-fill"></i> Professions</span>
+                        <span class="profession-badge">Aucune profession renseignée</span>
+                    </div>
+                `;
+                return;
+            }
+            
+            const professionCount = new Map();
+            membersWithProfession.forEach(m => {
+                const prof = m.profession.trim();
+                professionCount.set(prof, (professionCount.get(prof) || 0) + 1);
+            });
+            
+            const sortedProfessions = Array.from(professionCount.entries())
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+            
+            const totalWithProfession = membersWithProfession.length;
+            const totalMembers = members.length;
+            const percentage = totalMembers > 0 ? Math.round((totalWithProfession / totalMembers) * 100) : 0;
+            
+            let professionsHtml = `
+                <div class="profession-item">
+                    <span><i class="bi bi-briefcase-fill"></i> <strong>Professions</strong></span>
+                    <span class="profession-badge">${totalWithProfession}/${totalMembers} (${percentage}%)</span>
+                </div>
+            `;
+            
+            sortedProfessions.forEach(([prof, count]) => {
+                professionsHtml += `
+                    <div class="profession-item">
+                        <span><i class="bi bi-person-workspace"></i> ${escapeHtml(prof)}</span>
+                        <span class="profession-badge">${count} membre${count > 1 ? 's' : ''}</span>
+                    </div>
+                `;
+            });
+            
+            if (sortedProfessions.length < professionCount.size) {
+                const otherCount = professionCount.size - sortedProfessions.length;
+                professionsHtml += `
+                    <div class="profession-item text-muted">
+                        <span><i class="bi bi-plus-circle"></i> +${otherCount} autre${otherCount > 1 ? 's' : ''} profession${otherCount > 1 ? 's' : ''}</span>
+                    </div>
+                `;
+            }
+            
+            professionStatsContainer.innerHTML = professionsHtml;
+        }
+        
+        function updateUpcomingEvents(members, now) {
+            const eventsList = document.getElementById('events-list');
+            const events = [];
+            
+            members.forEach(m => {
+                if (!m.birthdate || m.vital === 'décédé') return;
+                const birth = new Date(m.birthdate);
+                const nextBirthday = new Date(now.getFullYear(), birth.getMonth(), birth.getDate());
+                if (nextBirthday < now) {
+                    nextBirthday.setFullYear(now.getFullYear() + 1);
+                }
+                const daysDiff = Math.ceil((nextBirthday - now) / (1000 * 60 * 60 * 24));
+                if (daysDiff <= 30 && daysDiff >= 0) {
+                    events.push({
+                        type: 'anniversaire',
+                        name: m.name,
+                        date: nextBirthday,
+                        days: daysDiff,
+                        icon: '🎂',
+                        text: `${m.name} fête son anniversaire dans ${daysDiff} jour${daysDiff > 1 ? 's' : ''} (${nextBirthday.toLocaleDateString('fr-FR')})`
+                    });
+                }
+            });
+            
+            members.forEach(m => {
+                if (!m.deathdate || m.vital !== 'décédé') return;
+                const death = new Date(m.deathdate);
+                const nextAnniversary = new Date(now.getFullYear(), death.getMonth(), death.getDate());
+                if (nextAnniversary < now) {
+                    nextAnniversary.setFullYear(now.getFullYear() + 1);
+                }
+                const daysDiff = Math.ceil((nextAnniversary - now) / (1000 * 60 * 60 * 24));
+                if (daysDiff <= 30 && daysDiff >= 0) {
+                    events.push({
+                        type: 'hommage',
+                        name: m.name,
+                        date: nextAnniversary,
+                        days: daysDiff,
+                        icon: '🕊️',
+                        text: `Hommage à ${m.name} (décès) dans ${daysDiff} jour${daysDiff > 1 ? 's' : ''}`
+                    });
+                }
+            });
+            
+            events.sort((a, b) => a.days - b.days);
+            
+            if (events.length === 0) {
+                eventsList.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-calendar-check"></i> Aucun événement prévu dans les 30 prochains jours</div>';
+            } else {
+                eventsList.innerHTML = events.slice(0, 10).map(e => `
+                    <div class="event-item d-flex align-items-center">
+                        <div class="me-3 fs-4">${e.icon}</div>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold small">${e.text}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        function showToast(message, isError = false) {
+            const toastMessageEl = document.getElementById('toast-message');
+            const toastEl = document.getElementById('app-toast');
+            if(!toastMessageEl || !toastEl) return;
+            
+            toastMessageEl.innerHTML = message;
+            if (isError) {
+                toastEl.classList.remove('bg-dark');
+                toastEl.classList.add('bg-danger');
+            } else {
+                toastEl.classList.remove('bg-danger');
+                toastEl.classList.add('bg-dark');
+            }
+            const bsToast = new bootstrap.Toast(toastEl, { delay: 4000 });
+            bsToast.show();
+            setTimeout(() => {
+                toastEl.classList.remove('bg-danger');
+                toastEl.classList.add('bg-dark');
+            }, 4000);
+        }
+        
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+        
+        window.showMemberToast = function(name) {
+            const member = APP_STATE.members.find(m => m.name === name);
+            if (member) {
+                const birthInfo = member.birthdate ? `Né(e) le ${formatDateSimple(member.birthdate)}` : 'Date non renseignée';
+                const status = member.vital === 'vivant' ? 'Vivant(e)' : 'Décédé(e)';
+                const professionInfo = member.profession ? ` | ${member.profession}` : '';
+                showToast(`👤 ${member.name}<br><small>${birthInfo} | ${status}${professionInfo}</small>`);
+            } else {
+                showToast(`👤 ${name}`);
+            }
+        };
+        
+        function formatDateSimple(dateString) {
+            if (!dateString) return '';
+            const [year, month, day] = dateString.split('-');
+            return `${day}/${month}/${year}`;
+        }
+
+        // ==========================================
+        // ENREGISTREMENT OFFICIEL DU SERVICE WORKER PWA
+        // ==========================================
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then((reg) => console.log('[PWA] Service Worker correctement enregistré localement :', reg.scope))
+                    .catch((err) => console.error('[PWA] Échec d\'enregistrement du Service Worker :', err));
+            });
+        }
+    </script>
+</body>
+</html>

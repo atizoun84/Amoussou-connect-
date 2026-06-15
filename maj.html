@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amousou Connect - Mise à Jour Documentaire</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0d6efd">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Intégration du style CSS spécifique au projet */
+        body {
+            font-family: 'Montserrat', sans-serif;
+        }
+        .tracking-wide {
+            letter-spacing: 0.15rem;
+        }
+        .fw-extrabold {
+            font-weight: 800;
+        }
+        .object-fit-cover {
+            object-fit: cover;
+        }
+        /* Surcouche d'alerte plein écran personnalisée */
+        .blessing-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+        .blessing-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .blessing-card {
+            transform: scale(0.8);
+            transition: transform 0.4s ease;
+        }
+        .blessing-overlay.show .blessing-card {
+            transform: scale(1);
+        }
+        /* Style d'édition vert pur et gras demandé pour le membre */
+        .edit-pure-green {
+            color: #00FF00 !important;
+            font-weight: bold !important;
+        }
+        .edit-pure-green class, .edit-pure-green label, .edit-pure-green input, .edit-pure-green select {
+            font-weight: bold !important;
+        }
+        /* Curseur pour indiquer que les lignes du registre sont cliquables */
+        .clickable-row {
+            cursor: pointer;
+        }
+        /* Style pour la barre de recherche */
+        .search-highlight {
+            background-color: #fff3cd;
+            transition: background-color 0.3s ease;
+        }
+        .member-result-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        .member-result-card:hover {
+            border-left-color: #0d6efd;
+            background-color: #f8f9fa;
+            transform: translateX(5px);
+        }
+        /* Style pour la modale de document */
+        .document-modal .modal-content {
+            border: 2px solid #0d6efd;
+            box-shadow: 0 0 30px rgba(13, 110, 253, 0.3);
+        }
+        .document-modal .modal-header {
+            background: linear-gradient(135deg, #0d6efd, #6610f2);
+            color: white;
+        }
+        .document-modal .form-label {
+            font-weight: 600;
+            color: #495057;
+        }
+        .document-modal .form-control:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+        /* Animation de succès */
+        @keyframes checkmark {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .success-checkmark {
+            animation: checkmark 0.6s ease-out forwards;
+        }
+        /* Style pour le bouton de déconnexion */
+        .logout-btn {
+            background: rgba(220, 53, 69, 0.2);
+            border: 1px solid rgba(220, 53, 69, 0.5);
+            transition: all 0.3s ease;
+        }
+        .logout-btn:hover {
+            background: rgba(220, 53, 69, 0.4);
+            border-color: #dc3545;
+        }
+        /* Style personnalisé pour le menu de navigation burger */
+        .navbar-toggler {
+            border-color: rgba(255,255,255,0.2);
+        }
+        .navbar-toggler:focus {
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+        /* Animation d'impulsion pour le badge de statut réseau permanent */
+        @keyframes mini-pulse {
+            0% { transform: scale(0.95); opacity: 0.85; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.85; }
+        }
+        .network-toast-badge {
+            font-size: 0.7rem;
+            padding: 0.2rem 0.5rem;
+            font-weight: bold;
+            letter-spacing: 0.05rem;
+            animation: mini-pulse 2s infinite ease-in-out;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <header class="bg-dark text-white py-4 shadow-sm border-bottom border-primary border-3">
+        <div class="container">
+            <div class="row align-items-center gy-3">
+                <div class="col-md-4 d-flex align-items-center">
+                    <div class="position-relative me-3">
+                        <img src="papa.png" id="chef-display-photo" alt="Atizoun Plateny AMOUSSOU" class="rounded-circle border border-2 border-primary object-fit-cover shadow" style="width: 75px; height: 75px; min-width: 75px;">
+                        <span class="position-absolute bottom-0 end-0 bg-success border border-white rounded-circle p-2" title="Chef de Famille en ligne"></span>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <h5 class="mb-0 text-primary fw-bold" style="font-family: 'Montserrat', sans-serif;">
+                                <span id="chef-display-name">Atizoun Plateny AMOUSSOU</span>
+                            </h5>
+                            <span id="network-status-toast" class="badge bg-success text-white network-toast-badge rounded-pill">
+                                <i class="bi bi-cloud-check-fill"></i> CLOUD
+                            </span>
+                        </div>
+                        <p class="mb-0 small text-light opacity-75">
+                            <i class="bi bi-person-badge-fill text-primary"></i> Chef de Famille
+                        </p>
+                        <p class="mb-0 small text-light opacity-75 d-flex align-items-center gap-1">
+                            <button class="btn btn-xs btn-primary py-0 px-1 rounded style-sm" style="font-size: 0.7rem;" onclick="triggerPhoneCall()" title="Appeler et copier le numéro"><i class="bi bi-telephone-outbound-fill"></i> Appeler</button>
+                            <span id="chef-display-phone">+229 01 97 74 40 35</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-5 text-md-center">
+                    <div class="d-flex align-items-center justify-content-between justify-content-md-center w-100 gap-3">
+                        <h1 class="mb-0 text-white fw-extrabold tracking-wide" style="font-family: 'Cinzel', serif; font-size: 2.2rem; text-shadow: 0px 2px 4px rgba(0,0,0,0.5);">
+                            AMOUSSOU <span class="text-primary">CONNECT</span>
+                        </h1>
+                        
+                        <nav class="navbar navbar-dark p-0">
+                            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown" aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
+                                <span class="navbar-toggler-icon"></span>
+                            </button>
+                        </nav>
+                    </div>
+                    
+                    <div class="collapse mt-3" id="navbarNavDropdown">
+                        <div class="bg-dark border border-secondary p-2 rounded shadow-lg d-flex flex-column flex-md-row justify-content-center gap-2 align-items-stretch align-items-md-center">
+                            <a class="btn btn-sm btn-outline-light border-0 text-start text-md-center" href="index.html"><i class="bi bi-house-door-fill text-primary"></i> Accueil</a>
+                            <a class="btn btn-sm btn-outline-light border-0 text-start text-md-center" href="membres.html"><i class="bi bi-people-fill text-primary"></i> Membres</a>
+                            <a class="btn btn-sm btn-outline-light border-0 text-start text-md-center active bg-secondary bg-opacity-25" href="maj.html"><i class="bi bi-file-earmark-arrow-up-fill text-primary"></i> Mise à Jour</a>
+                            <a class="btn btn-sm btn-outline-light border-0 text-start text-md-center" href="trombinoscope.html"><i class="bi bi-images text-primary"></i> Trombinoscope</a>
+                            <a class="btn btn-sm btn-outline-light border-0 text-start text-md-center" href="configuration.html"><i class="bi bi-gear-fill text-primary"></i> Configuration</a>
+                            <button id="pwa-install-btn" class="btn btn-sm btn-warning fw-bold text-dark border-0 text-start text-md-center" style="display: none;">
+                                <i class="bi bi-download"></i> Installer l'app
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3 text-md-end">
+                    <div class="d-flex gap-2 align-items-center justify-content-end">
+                        <div class="bg-secondary bg-opacity-25 p-2 rounded border border-secondary border-opacity-50 text-center">
+                            <div class="small text-uppercase tracking-wider text-primary fw-bold" style="font-size: 0.75rem;">Horloge Familiale</div>
+                            <div id="current-date" class="small text-white opacity-90 fw-semibold" style="font-size: 0.8rem;">Chargement date...</div>
+                            <div id="family-chronometer" class="fs-4 fw-bold text-warning font-monospace mt-1">00:00:00</div>
+                        </div>
+                        <div class="d-flex flex-column align-items-end justify-content-center">
+                            <div id="connected-user-display" class="text-white opacity-75 fw-medium text-end mb-1" style="font-size: 0.7rem; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                <i class="bi bi-circle-fill text-success" style="font-size: 0.5rem;"></i> Invité
+                            </div>
+                            <button onclick="logout()" class="btn btn-sm logout-btn text-white rounded-pill px-3" title="Se déconnecter">
+                                <i class="bi bi-box-arrow-right"></i> Quitter
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container my-4" id="app-container">
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Chargement...</span>
+            </div>
+            <p class="mt-2 text-muted">Initialisation de la mise à jour documentaire depuis le Cloud...</p>
+        </div>
+    </main>
+
+    <div class="modal fade document-modal" id="addDocumentModal" tabindex="-1" aria-labelledby="addDocumentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="addDocumentModalLabel">
+                        <i class="bi bi-file-earmark-plus-fill"></i> Ajouter un Document au Dossier
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body bg-light">
+                    <div id="selected-member-info" class="mb-4 p-3 bg-white rounded shadow-sm border-start border-primary border-4">
+                        <div class="text-muted small mb-2">DOCUMENT POUR LE MEMBRE :</div>
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <div class="d-flex align-items-center">
+                                <div class="text-center">
+                                    <img id="modal-member-photo" src="" class="rounded-circle border me-3 object-fit-cover" style="width: 50px; height: 50px;">
+                                    <div class="mt-1 me-3">
+                                        <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1 rounded" style="font-size: 0.65rem;" onclick="toggleRegisteredDocumentsView()">
+                                            <i class="bi bi-eye-fill"></i> Voir mes documents
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h6 class="mb-0 fw-bold text-dark" id="modal-member-name"></h6>
+                                    <small class="text-muted" id="modal-member-details"></small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="registered-documents-container" class="mb-4 p-3 bg-white rounded shadow-sm border border-info" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                            <h6 class="fw-bold text-info mb-0"><i class="bi bi-folder-fill"></i> Documents actuellement enregistrés</h6>
+                            <button type="button" class="btn-close" style="font-size: 0.8rem;" onclick="document.getElementById('registered-documents-container').style.display='none'"></button>
+                        </div>
+                        <div id="registered-documents-list" class="row g-2" style="max-height: 250px; overflow-y: auto;">
+                            </div>
+                    </div>
+
+                    <form id="document-form" onsubmit="handleDocumentSubmission(event)">
+                        <input type="hidden" id="doc-member-id">
+                        
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">
+                                    <i class="bi bi-tag-fill text-primary"></i> Nature du Document
+                                </label>
+                                <select id="doc-nature" class="form-select" required>
+                                    <option value="" disabled selected>Choisir la nature...</option>
+                                    <option value="etat_civil">📋 État Civil</option>
+                                    <option value="carriere_administrative">💼 Carrière Administrative</option>
+                                    <option value="religieux">⛪ Document Religieux</option>
+                                    <option value="autre">📁 Autre</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">
+                                    <i class="bi bi-hash text-primary"></i> N° du Fichier
+                                </label>
+                                <input type="text" id="doc-number" class="form-control" placeholder="Ex: DOC-2024-001" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">
+                                    <i class="bi bi-calendar-check-fill text-primary"></i> Date de Signature
+                                </label>
+                                <input type="date" id="doc-signature-date" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                <i class="bi bi-file-earmark-text-fill text-primary"></i> Titre du Fichier
+                            </label>
+                            <input type="text" id="doc-title" class="form-control" placeholder="Titre descriptif du document" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                <i class="bi bi-cloud-upload-fill text-primary"></i> Importation du Fichier
+                            </label>
+                            <input type="file" id="doc-file" class="form-control" required>
+                            <div class="form-text text-muted">
+                                <i class="bi bi-info-circle-fill"></i> Tous les formats sont acceptés (PDF, JPG, PNG, DOC, etc.)
+                            </div>
+                        </div>
+
+                        <div class="card p-3 mb-4 bg-white border shadow-sm">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="doc-is-protected" onchange="toggleSecretCodeField(this.checked)">
+                                <label class="form-check-label fw-semibold text-dark" for="doc-is-protected">
+                                    <i class="bi bi-shield-lock-fill text-warning"></i> Protéger ce document par un code secret
+                                </label>
+                            </div>
+                            <div id="secret-code-container" style="display: none;">
+                                <div class="row align-items-center g-2 mt-1">
+                                    <div class="col-md-6">
+                                        <input type="password" id="doc-secret-code" class="form-control" placeholder="Saisir le code secret de protection" autocomplete="new-password">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-text text-danger m-0 fw-medium">
+                                            <i class="bi bi-exclamation-triangle-fill"></i> Ce code sera requis pour consulter le fichier.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-4 border-top pt-3">
+                            <button type="button" class="btn btn-outline-secondary btn-lg px-4" data-bs-dismiss="modal">
+                                <i class="bi bi-x-circle"></i> Annuler
+                            </button>
+                            <button type="submit" class="btn btn-primary btn-lg px-5 fw-bold shadow" id="btn-submit-document">
+                                <i class="bi bi-check-circle-fill"></i> Valider l'Ajout
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="success-overlay" class="blessing-overlay">
+        <div class="text-center text-white p-5 rounded-4 blessing-card" style="max-width: 600px;">
+            <div class="mb-4">
+                <i class="bi bi-check-circle-fill text-success display-1 success-checkmark"></i>
+            </div>
+            <h1 class="fw-bold tracking-wide mb-3" style="font-family: 'Cinzel', serif; font-size: 2.5rem; color: #28a745; text-shadow: 0 4px 15px rgba(0,0,0,0.6);">
+                Document Enregistré avec Succès !
+            </h1>
+            <p class="fs-5 text-light opacity-90">Le fichier a été correctement ajouté au dossier du membre.</p>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+        <div id="app-toast" class="toast align-items-center text-white bg-dark border-0 rounded shadow bg-opacity-75" role="alert" aria-live="assertive" aria-atomic="true" style="backdrop-filter: blur(5px);">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-message"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+        import { getDatabase, ref, onValue, set, push, remove } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+        // Configuration Firebase Cloud
+        const firebaseConfig = {
+            apiKey: "AIzaSyCvj8YFbkfYUS7sWrTQ5n-ap80cffu6fyw",
+            authDomain: "amoussou-connect.firebaseapp.com",
+            projectId: "amoussou-connect",
+            storageBucket: "amoussou-connect.firebasestorage.app",
+            messagingSenderId: "664962697947",
+            appId: "1:664962697947:web:5f400408e108c94bc9dafe",
+            databaseURL: "https://amoussou-connect-default-rtdb.europe-west1.firebasedatabase.app/"
+        };
+
+        // Initialisation globale
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Références globales exposées pour les fonctions d'interface
+        window.firebaseDb = db;
+        window.firebaseRef = ref;
+        window.firebaseSet = set;
+        window.firebasePush = push;
+        window.firebaseRemove = remove;
+
+        // Écoute en direct des nœuds "members" et "documents"
+        const membersRef = ref(db, 'members');
+        onValue(membersRef, (snapshot) => {
+            const data = snapshot.val();
+            APP_STATE.members = data ? Object.values(data) : [];
+            // Si l'interface de recherche est initialisée, rafraîchir l'affichage
+            const searchInput = document.getElementById('member-search-input');
+            if (searchInput && searchInput.value.length >= 2) {
+                handleMemberSearch(searchInput.value);
+            }
+        });
+
+        const docsRef = ref(db, 'documents');
+        onValue(docsRef, (snapshot) => {
+            const data = snapshot.val();
+            APP_STATE.memberDocuments = data || {};
+            // Actualiser la liste de visualisation si elle est ouverte
+            const modalOpen = document.getElementById('addDocumentModal').classList.contains('show');
+            if (modalOpen && document.getElementById('registered-documents-container').style.display === 'block') {
+                renderRegisteredDocumentsList();
+            }
+            const searchInput = document.getElementById('member-search-input');
+            if (searchInput && searchInput.value.length >= 2) {
+                handleMemberSearch(searchInput.value);
+            }
+        });
+
+        // Détection de statut en temps réel pour le toast permanent
+        const connectedRef = ref(db, ".info/connected");
+        const statusToast = document.getElementById('network-status-toast');
+        onValue(connectedRef, (snap) => {
+            if (snap.val() === true) {
+                statusToast.className = "badge bg-success text-white network-toast-badge rounded-pill";
+                statusToast.innerHTML = '<i class="bi bi-cloud-check-fill"></i> CLOUD';
+            } else {
+                statusToast.className = "badge bg-danger text-white network-toast-badge rounded-pill";
+                statusToast.innerHTML = '<i class="bi bi-wifi-off"></i> LOCAL';
+            }
+        });
+    </script>
+
+    <script>
+        // ==========================================
+        // SYSTÈME D'AUTHENTIFICATION - VÉRIFICATION D'ACCÈS
+        // ==========================================
+        (function checkAuthentication() {
+            const publicPages = ['login.html', 'login-member.html'];
+            const currentPage = window.location.pathname.split('/').pop();
+            
+            if (!publicPages.includes(currentPage)) {
+                const isAuthenticated = localStorage.getItem('family_auth') === 'authenticated';
+                if (!isAuthenticated) {
+                    window.location.href = 'login.html';
+                }
+            }
+        })();
+
+        function logout() {
+            localStorage.removeItem('family_auth');
+            localStorage.removeItem('family_auth_remember');
+            localStorage.removeItem('family_current_member');
+            localStorage.removeItem('family_user');
+            window.location.href = 'login.html';
+        }
+
+        // ==========================================
+        // CONFIGURATION ET ÉTAT DE L'APPLICATION
+        // ==========================================
+        const APP_STATE = {
+            currentSection: 'maj',
+            members: [],
+            chefData: JSON.parse(localStorage.getItem('family_chef_identity')) || {
+                name: "Atizoun Plateny AMOUSSOU",
+                phone: "+229 01 97 74 40 35",
+                photo: "papa.png"
+            },
+            memberDocuments: {},
+            currentUser: JSON.parse(localStorage.getItem('family_current_member')) || { id: null, name: "Invité", role: "member" }
+        };
+
+        // ==========================================
+        // INITIALISATION AU CHARGEMENT DU DOM
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initClock();
+            syncChefDOMIdentity();
+            syncConnectedUserDisplay();
+            renderMAJView(document.getElementById('app-container'));
+            setupPWAInstallation();
+        });
+
+        // Enregistrement du Service Worker PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('[PWA] Service Worker enregistré avec succès :', reg.scope))
+                    .catch(err => console.error('[PWA] Échec d\'enregistrement du Service Worker :', err));
+            });
+        }
+
+        // Gestionnaire d'installation intelligente PWA
+        let deferredPrompt;
+        function setupPWAInstallation() {
+            const installBtn = document.getElementById('pwa-install-btn');
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                if (installBtn) installBtn.style.display = 'block';
+            });
+
+            if (installBtn) {
+                installBtn.addEventListener('click', async () => {
+                    if (!deferredPrompt) return;
+                    deferredPrompt.prompt();
+                    const { outcome } = await deferredPrompt.userChoice;
+                    if (outcome === 'accepted') {
+                        console.log('[PWA] L\'utilisateur a accepté l\'installation');
+                    }
+                    deferredPrompt = null;
+                    installBtn.style.display = 'none';
+                });
+            }
+        }
+
+        function syncChefDOMIdentity() {
+            document.getElementById('chef-display-name').textContent = APP_STATE.chefData.name;
+            document.getElementById('chef-display-phone').textContent = APP_STATE.chefData.phone;
+            document.getElementById('chef-display-photo').src = APP_STATE.chefData.photo;
+        }
+
+        function syncConnectedUserDisplay() {
+            const userDisplay = document.getElementById('connected-user-display');
+            if (userDisplay && APP_STATE.currentUser) {
+                userDisplay.innerHTML = `<i class="bi bi-circle-fill text-success" style="font-size: 0.5rem;"></i> ${escapeHtml(APP_STATE.currentUser.name)}`;
+                userDisplay.title = APP_STATE.currentUser.name;
+            }
+        }
+
+        function checkUserPermissions(targetMemberId) {
+            if (APP_STATE.currentUser.role === 'chef') {
+                return true;
+            }
+            return parseInt(APP_STATE.currentUser.id) === parseInt(targetMemberId);
+        }
+
+        function triggerPhoneCall() {
+            const phoneNumber = APP_STATE.chefData.phone.replace(/\s+/g, '');
+            navigator.clipboard.writeText(APP_STATE.chefData.phone).then(() => {
+                showToast("📋 Numéro copié dans le presse-papiers et lancement de l'appel.");
+                window.location.href = `tel:${phoneNumber}`;
+            }).catch(() => {
+                window.location.href = `tel:${phoneNumber}`;
+            });
+        }
+
+        function initClock() {
+            const dateEl = document.getElementById('current-date');
+            const chronoEl = document.getElementById('family-chronometer');
+
+            setInterval(() => {
+                const now = new Date();
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                if(dateEl) dateEl.textContent = now.toLocaleDateString('fr-FR', options);
+                if(chronoEl) chronoEl.textContent = now.toLocaleTimeString('fr-FR');
+            }, 1000);
+        }
+
+        function renderMAJView(container) {
+            container.innerHTML = `
+                <div class="row justify-content-center">
+                    <div class="col-lg-8">
+                        <div class="card shadow-lg border-0 mb-4">
+                            <div class="card-header bg-primary text-white py-4">
+                                <h3 class="mb-0 fw-bold text-center">
+                                    <i class="bi bi-search-heart-fill"></i> 
+                                    Recherche de Membre pour Mise à Jour Documentaire
+                                </h3>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="search-container">
+                                    <div class="input-group input-group-lg mb-3">
+                                        <span class="input-group-text bg-white border-end-0">
+                                            <i class="bi bi-search text-primary"></i>
+                                        </span>
+                                        <input type="text" 
+                                               id="member-search-input" 
+                                               class="form-control border-start-0 ps-0" 
+                                               placeholder="Rechercher un membre par nom, prénom ou lieu de naissance..."
+                                               autocomplete="off"
+                                               oninput="handleMemberSearch(this.value)">
+                                        <button class="btn btn-outline-secondary border-start-0" type="button" onclick="clearSearch()" id="clear-search-btn" style="display: none;">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </div>
+                                    <div class="text-center text-muted small mb-3" id="search-hint">
+                                        <i class="bi bi-info-circle"></i> Saisissez au moins 2 caractères pour lancer la recherche
+                                    </div>
+                                </div>
+
+                                <div id="search-results-container" style="display: none;">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h6 class="text-muted mb-0">
+                                            <span id="results-count"></span> résultat(s) trouvé(s)
+                                        </h6>
+                                    </div>
+                                    <div id="search-results-list" class="list-group list-group-flush" style="max-height: 400px; overflow-y: auto;">
+                                    </div>
+                                </div>
+
+                                <div id="no-results-message" class="text-center py-5" style="display: none;">
+                                    <i class="bi bi-emoji-frown display-4 text-muted"></i>
+                                    <p class="mt-3 text-muted">Aucun membre trouvé avec ces critères</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm border-0 bg-light">
+                            <div class="card-body text-center py-4">
+                                <i class="bi bi-shield-lock-fill text-primary display-6 mb-3"></i>
+                                <h5 class="fw-bold text-dark">Gestion Documentaire Sécurisée</h5>
+                                <p class="text-muted mb-0">
+                                    Cette interface permet d'ajouter des documents officiels aux dossiers des membres de la famille.
+                                    Tous les formats de fichiers sont acceptés.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleMemberSearch(query) {
+            const clearBtn = document.getElementById('clear-search-btn');
+            const resultsContainer = document.getElementById('search-results-container');
+            const resultsList = document.getElementById('search-results-list');
+            const noResultsMessage = document.getElementById('no-results-message');
+            const resultsCount = document.getElementById('results-count');
+            const searchHint = document.getElementById('search-hint');
+
+            if (query.length > 0) {
+                clearBtn.style.display = 'block';
+            } else {
+                clearBtn.style.display = 'none';
+            }
+
+            if (query.length < 2) {
+                resultsContainer.style.display = 'none';
+                noResultsMessage.style.display = 'none';
+                searchHint.style.display = 'block';
+                return;
+            }
+
+            searchHint.style.display = 'none';
+            const searchTerms = query.toLowerCase().trim().split(/\s+/);
+            
+            const filteredMembers = APP_STATE.members.filter(member => {
+                const searchableText = `${member.name} ${member.birthplace} ${member.fatherName || ''} ${member.motherName || ''}`.toLowerCase();
+                return searchTerms.every(term => searchableText.includes(term));
+            });
+
+            if (filteredMembers.length > 0) {
+                resultsContainer.style.display = 'block';
+                noResultsMessage.style.display = 'none';
+                resultsCount.textContent = filteredMembers.length;
+                
+                resultsList.innerHTML = filteredMembers.map(member => {
+                    const isDeceased = member.vital === 'décédé';
+                    const docCount = APP_STATE.memberDocuments[member.id] ? Object.keys(APP_STATE.memberDocuments[member.id]).length : 0;
+                    const hasPermission = checkUserPermissions(member.id);
+                    
+                    return `
+                        <div class="list-group-item list-group-item-action member-result-card p-3 mb-2 rounded" 
+                             onclick="openAddDocumentModal(${member.id})"
+                             style="cursor: pointer;">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center">
+                                    <img src="${member.photo}" 
+                                         class="rounded-circle border me-3 object-fit-cover" 
+                                         style="width: 60px; height: 60px; ${isDeceased ? 'filter: grayscale(100%); opacity: 0.7;' : ''}">
+                                    <div>
+                                        <h6 class="mb-1 fw-bold">
+                                            ${member.name}
+                                            ${isDeceased ? '<span class="badge bg-secondary ms-2 small">Décédé(e)</span>' : ''}
+                                        </h6>
+                                        <small class="text-muted">
+                                            <i class="bi bi-geo-alt-fill"></i> ${member.birthplace || 'Non renseigné'} 
+                                            | <i class="bi bi-calendar3"></i> ${formatDate(member.birthdate)}
+                                        </small>
+                                        ${member.isMarried ? 
+                                            `<br><small class="text-primary"><i class="bi bi-heart-fill"></i> Marié(e) - ${member.spouseName || 'Conjoint non renseigné'}</small>` 
+                                            : '<br><small class="text-muted">Célibataire</small>'}
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-info rounded-pill mb-2">
+                                        <i class="bi bi-files"></i> ${docCount} document(s)
+                                    </span>
+                                    <br>
+                                    <button class="btn ${hasPermission ? 'btn-primary' : 'btn-secondary'} btn-sm rounded-pill px-3" 
+                                            ${!hasPermission ? 'disabled title="Droits insuffisants"' : ''}
+                                            onclick="event.stopPropagation(); openAddDocumentModal(${member.id})">
+                                        <i class="bi bi-plus-circle-fill"></i> ${hasPermission ? 'Ajouter un document' : 'Accès restreint'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                resultsContainer.style.display = 'none';
+                noResultsMessage.style.display = 'block';
+            }
+        }
+
+        function clearSearch() {
+            const searchInput = document.getElementById('member-search-input');
+            if (searchInput) {
+                searchInput.value = '';
+                handleMemberSearch('');
+            }
+        }
+
+        function toggleSecretCodeField(isProtected) {
+            const secretContainer = document.getElementById('secret-code-container');
+            const secretInput = document.getElementById('doc-secret-code');
+            if (isProtected) {
+                secretContainer.style.display = 'block';
+                secretInput.required = true;
+                secretInput.focus();
+            } else {
+                secretContainer.style.display = 'none';
+                secretInput.required = false;
+                secretInput.value = '';
+            }
+        }
+
+        function toggleRegisteredDocumentsView() {
+            const container = document.getElementById('registered-documents-container');
+            if (container.style.display === 'none') {
+                renderRegisteredDocumentsList();
+                container.style.display = 'block';
+            } else {
+                container.style.display = 'none';
+            }
+        }
+
+        function renderRegisteredDocumentsList() {
+            const memberId = parseInt(document.getElementById('doc-member-id').value);
+            const listEl = document.getElementById('registered-documents-list');
+            const rawDocs = APP_STATE.memberDocuments[memberId] || {};
+            
+            // Firebase stocke sous forme d'objet associatif auto-généré ou de tableau indexé
+            const docs = Object.keys(rawDocs).map(key => ({ _fbKey: key, ...rawDocs[key] }));
+            const hasPermission = checkUserPermissions(memberId);
+
+            if (docs.length === 0) {
+                listEl.innerHTML = `<div class="col-12 text-center text-muted py-3 small"><i class="bi bi-info-circle"></i> Aucun document enregistré pour le moment.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = docs.map(doc => {
+                let natureLabel = '📁 Autre';
+                if (doc.nature === 'etat_civil') natureLabel = '📋 État Civil';
+                if (doc.nature === 'carriere_administrative') natureLabel = '💼 Carrière Administrative';
+                if (doc.nature === 'religieux') natureLabel = '⛪ Document Religieux';
+
+                return `
+                    <div class="col-12">
+                        <div class="p-2 border rounded bg-light d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <div style="max-width: 75%;">
+                                <div class="fw-bold small truncate-text">${escapeHtml(doc.title)}</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">
+                                    ${natureLabel} | N°: <span class="font-monospace">${escapeHtml(doc.number)}</span>
+                                    ${doc.isProtected ? ' | <i class="bi bi-shield-lock-fill text-warning"></i> Protégé' : ''}
+                                </div>
+                            </div>
+                            ${hasPermission ? `
+                            <button type="button" class="btn btn-sm btn-outline-danger px-2 py-1" onclick="handleDocumentDeletion(${memberId}, '${doc._fbKey}', ${doc.isProtected}, '${doc.secretCode || ''}')">
+                                <i class="bi bi-trash3-fill"></i> Supprimer
+                            </button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleDocumentDeletion(memberId, fbKey, isProtected, originalSecretCode) {
+            if (!checkUserPermissions(memberId)) {
+                showToast("❌ Modification refusée : Vous n'avez pas l'autorisation de modifier ce registre.");
+                return;
+            }
+
+            if (isProtected) {
+                const verificationCode = prompt("🔐 Ce document est protégé par un code secret.\nVeuillez saisir le code pour confirmer sa suppression définitive :");
+                if (verificationCode === null) return;
+                
+                if (verificationCode.trim() !== originalSecretCode) {
+                    showToast("❌ Code secret incorrect. Action de suppression annulée.");
+                    return;
+                }
+            } else {
+                if (!confirm("⚠️ Êtes-vous sûr de vouloir supprimer définitivement ce document ?")) {
+                    return;
+                }
+            }
+
+            // Suppression en ligne directe sur Firebase via sa clé unique de nœud
+            if (window.firebaseDb && window.firebaseRemove && window.firebaseRef) {
+                const recordRef = window.firebaseRef(window.firebaseDb, `documents/${memberId}/${fbKey}`);
+                window.firebaseRemove(recordRef)
+                    .then(() => {
+                        showToast("🗑️ Le document a été supprimé du registre cloud avec succès.");
+                    })
+                    .catch((err) => {
+                        console.error(err);
+                        showToast("❌ Une erreur s'est produite lors de la suppression sur le serveur.");
+                    });
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        function openAddDocumentModal(memberId) {
+            if (!checkUserPermissions(memberId)) {
+                showToast("❌ Action non autorisée : Seul ce membre ou le chef de famille peut ajouter des documents.");
+                return;
+            }
+
+            const member = APP_STATE.members.find(m => m.id === memberId);
+            if (!member) {
+                showToast("❌ Membre introuvable.");
+                return;
+            }
+
+            document.getElementById('doc-member-id').value = member.id;
+            document.getElementById('modal-member-photo').src = member.photo;
+            document.getElementById('modal-member-name').textContent = member.name;
+            document.getElementById('modal-member-details').textContent = 
+                `Né(e) le ${formatDate(member.birthdate)} à ${member.birthplace}`;
+
+            document.getElementById('document-form').reset();
+            toggleSecretCodeField(false);
+            document.getElementById('registered-documents-container').style.display = 'none';
+            
+            const docModal = new bootstrap.Modal(document.getElementById('addDocumentModal'));
+            docModal.show();
+        }
+
+        function handleDocumentSubmission(event) {
+            event.preventDefault();
+            const memberId = parseInt(document.getElementById('doc-member-id').value);
+            
+            if (!checkUserPermissions(memberId)) {
+                showToast("❌ Droits insuffisants pour soumettre ce document.");
+                return;
+            }
+
+            const nature = document.getElementById('doc-nature').value;
+            const docNumber = document.getElementById('doc-number').value.trim();
+            const signatureDate = document.getElementById('doc-signature-date').value;
+            const title = document.getElementById('doc-title').value.trim();
+            const fileInput = document.getElementById('doc-file');
+            
+            const isProtected = document.getElementById('doc-is-protected').checked;
+            const secretCode = isProtected ? document.getElementById('doc-secret-code').value.trim() : null;
+            
+            if (isProtected && !secretCode) {
+                showToast("❌ Veuillez renseigner le code secret pour protéger le document.");
+                return;
+            }
+
+            if (!fileInput.files || !fileInput.files[0]) {
+                showToast("❌ Veuillez sélectionner un fichier à importer.");
+                return;
+            }
+
+            const submitBtn = document.getElementById('btn-submit-document');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Importation en cours...`;
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                const documentRecord = {
+                    id: Date.now(),
+                    nature: nature,
+                    number: docNumber,
+                    title: title,
+                    signatureDate: signatureDate,
+                    fileName: file.name,
+                    fileType: file.type,
+                    fileSize: file.size,
+                    fileData: e.target.result,
+                    uploadDate: new Date().toISOString(),
+                    memberId: memberId,
+                    isProtected: isProtected,
+                    secretCode: secretCode
+                };
+
+                // Pousser la donnée sur Firebase Realtime Database
+                if (window.firebaseDb && window.firebasePush && window.firebaseRef) {
+                    const memberDocsRef = window.firebaseRef(window.firebaseDb, `documents/${memberId}`);
+                    window.firebasePush(memberDocsRef, documentRecord)
+                        .then(() => {
+                            const docModal = bootstrap.Modal.getInstance(document.getElementById('addDocumentModal'));
+                            if (docModal) docModal.hide();
+
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Valider l'Ajout`;
+
+                            showSuccessOverlay();
+                            showToast(`✅ Document "${title}" sauvegardé sur le Cloud.`);
+                        })
+                        .catch((err) => {
+                            console.error(err);
+                            showToast("❌ Erreur d'écriture réseau sur la base de données.");
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Valider l'Ajout`;
+                        });
+                }
+            };
+
+            reader.onerror = function() {
+                showToast("❌ Erreur lors de la lecture du fichier.");
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Valider l'Ajout`;
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        function showSuccessOverlay() {
+            const overlay = document.getElementById('success-overlay');
+            if (!overlay) return;
+
+            overlay.classList.add('show');
+            setTimeout(() => {
+                overlay.classList.remove('show');
+            }, 3000);
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'Non renseignée';
+            const [year, month, day] = dateString.split('-');
+            return `${day}/${month}/${year}`;
+        }
+
+        function showToast(message) {
+            const toastMessageEl = document.getElementById('toast-message');
+            const toastEl = document.getElementById('app-toast');
+            if(!toastMessageEl || !toastEl) return;
+            
+            toastMessageEl.innerHTML = message;
+            const bsToast = new bootstrap.Toast(toastEl, { delay: 4000 });
+            bsToast.show();
+        }
+    </script>
+</body>
+</html>
