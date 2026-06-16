@@ -284,7 +284,7 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">
-                                    <i class="bi bi-hash text-primary"></i> N° du Fichier
+                                    <i class="bi bi-hash text-primary"></i> N° du Fichier/Code
                                 </label>
                                 <input type="text" id="doc-number" class="form-control" placeholder="Ex: DOC-2024-001" required>
                             </div>
@@ -397,8 +397,8 @@
         window.firebasePush = push;
         window.firebaseRemove = remove;
 
-        // Écoute en direct des nœuds "members" et "documents"
-        const membersRef = ref(db, 'members');
+        // Écoute en direct des nœuds "family_members" et "documents" (alignés sur la structure Cloud)
+        const membersRef = ref(db, 'family_members');
         onValue(membersRef, (snapshot) => {
             const data = snapshot.val();
             APP_STATE.members = data ? Object.values(data) : [];
@@ -667,6 +667,19 @@
                     const docCount = APP_STATE.memberDocuments[member.id] ? Object.keys(APP_STATE.memberDocuments[member.id]).length : 0;
                     const hasPermission = checkUserPermissions(member.id);
                     
+                    // Gestion des conjoints multiples pour l'affichage
+                    let spouseInfo = '';
+                    if (member.isMarried) {
+                        if (member.spouses && member.spouses.length > 0) {
+                            const spouseNames = member.spouses.map(s => s.name).filter(Boolean).join(', ');
+                            spouseInfo = `<br><small class="text-primary"><i class="bi bi-heart-fill"></i> Marié(e) - ${spouseNames || 'Conjoint(s) non renseigné(s)'}</small>`;
+                        } else {
+                            spouseInfo = `<br><small class="text-primary"><i class="bi bi-heart-fill"></i> Marié(e) - Conjoint(s) non renseigné(s)</small>`;
+                        }
+                    } else {
+                        spouseInfo = `<br><small class="text-muted">Célibataire</small>`;
+                    }
+                    
                     return `
                         <div class="list-group-item list-group-item-action member-result-card p-3 mb-2 rounded" 
                              onclick="openAddDocumentModal(${member.id})"
@@ -685,9 +698,7 @@
                                             <i class="bi bi-geo-alt-fill"></i> ${member.birthplace || 'Non renseigné'} 
                                             | <i class="bi bi-calendar3"></i> ${formatDate(member.birthdate)}
                                         </small>
-                                        ${member.isMarried ? 
-                                            `<br><small class="text-primary"><i class="bi bi-heart-fill"></i> Marié(e) - ${member.spouseName || 'Conjoint non renseigné'}</small>` 
-                                            : '<br><small class="text-muted">Célibataire</small>'}
+                                        ${spouseInfo}
                                     </div>
                                 </div>
                                 <div class="text-end">

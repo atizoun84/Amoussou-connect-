@@ -404,9 +404,11 @@
         const db = getDatabase(app);
         const membersRef = ref(db, 'family_members');
         const chefRef = ref(db, 'family_chef_identity');
+        const poolRef = ref(db, 'family_names_pool');
 
         // Mémoire interne de l'état de l'application (Source de vérité)
         let cloudMembersList = [];
+        let cloudNamesPool = [];
         let chefIdentity = { name: "Atizoun Plateny AMOUSSOU", phone: "+229 01 97 74 40 35", photo: "papa.png" };
 
         // Écoute temps réel des données sur Firebase Realtime Database
@@ -434,6 +436,17 @@
             }
         });
 
+        onValue(poolRef, (snapshot) => {
+            const data = snapshot.val();
+            if (!data) {
+                cloudNamesPool = [];
+            } else if (Array.isArray(data)) {
+                cloudNamesPool = data.filter(Boolean).map(n => typeof n === 'string' ? { name: n, isAncestor: false } : n);
+            } else {
+                cloudNamesPool = Object.keys(data).map(key => data[key]);
+            }
+        });
+
         function updateChefDisplay() {
             document.getElementById('chef-display-name').textContent = chefIdentity.name;
             document.getElementById('chef-display-phone').textContent = chefIdentity.phone;
@@ -442,6 +455,7 @@
 
         // Liaison de l'état applicatif global avec la source cloud
         window.getCloudMembers = () => cloudMembersList;
+        window.getCloudNamesPool = () => cloudNamesPool;
 
         // Définition des fonctions CRUD globalisées sur l'objet window pour l'accessibilité inter-pages
         window.addMemberCloud = function(newMember) {
@@ -509,7 +523,12 @@
                 }
                 return JSON.parse(localStorage.getItem('family_members')) || []; 
             },
-            namesPool: parsedPool
+            get namesPool() {
+                if (window.getCloudNamesPool && window.getCloudNamesPool().length > 0) {
+                    return window.getCloudNamesPool();
+                }
+                return parsedPool;
+            }
         };
 
         // ==========================================
@@ -647,7 +666,23 @@
         // ==========================================
         function updateAllStatistics() {
             const members = APP_STATE.members;
-            if (!members || members.length === 0) return;
+            if (!members || members.length === 0) {
+                // Réinitialisation des affichages
+                document.getElementById('stat-total').textContent = '0';
+                document.getElementById('stat-vivants').textContent = '0';
+                document.getElementById('stat-decedes').textContent = '0';
+                document.getElementById('stat-gender').textContent = '0/0';
+                document.getElementById('stat-generations').textContent = '0';
+                document.getElementById('stat-mariages').textContent = '0';
+                document.getElementById('stat-anniversaires-mois').textContent = '0';
+                document.getElementById('quick-ancetres').textContent = '0';
+                document.getElementById('quick-enfants').textContent = '0';
+                document.getElementById('quick-age-moyen').textContent = '0';
+                document.getElementById('quick-origines').textContent = '0';
+                document.getElementById('events-list').innerHTML = '<div class="text-center text-muted py-3">Aucun membre enregistré</div>';
+                document.getElementById('profession-stats-container').innerHTML = '';
+                return;
+            }
             
             const total = members.length;
             const vivants = members.filter(m => m.vital === 'vivant').length;
@@ -676,7 +711,8 @@
             });
             document.getElementById('stat-generations').textContent = maxGenerations || 1;
             
-            const mariages = members.filter(m => m.isMarried === true && m.spouseName).length;
+            // Comptage des mariages : on compte les membres mariés ayant au moins un conjoint renseigné
+            const mariages = members.filter(m => m.isMarried === true && m.spouses && m.spouses.length > 0).length;
             document.getElementById('stat-mariages').textContent = Math.floor(mariages / 2) || 0;
             
             const now = new Date();
@@ -710,6 +746,11 @@
                 if (m.birthplace && m.birthplace.trim()) origines.add(m.birthplace.trim());
                 if (m.fatherOrigin && m.fatherOrigin.trim()) origines.add(m.fatherOrigin.trim());
                 if (m.motherOrigin && m.motherOrigin.trim()) origines.add(m.motherOrigin.trim());
+                if (m.spouses) {
+                    m.spouses.forEach(s => {
+                        if (s.origin && s.origin.trim()) origines.add(s.origin.trim());
+                    });
+                }
             });
             document.getElementById('quick-origines').textContent = origines.size;
             
@@ -867,7 +908,8 @@
         }
         
         window.showMemberToast = function(name) {
-            const member = APP_STATE.members.find(m => m.name === name);
+            const members = APP_STATE.members;
+            const member = members.find(m => m.name === name);
             if (member) {
                 const birthInfo = member.birthdate ? `Né(e) le ${formatDateSimple(member.birthdate)}` : 'Date non renseignée';
                 const status = member.vital === 'vivant' ? 'Vivant(e)' : 'Décédé(e)';
