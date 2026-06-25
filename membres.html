@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amousou Connect - Membres</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0d6efd">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AmoussouConnect">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Intégration du style CSS spécifique au projet */
+        body {
+            font-family: 'Montserrat', sans-serif;
+        }
+        .tracking-wide {
+            letter-spacing: 0.15rem;
+        }
+        .fw-extrabold {
+            font-weight: 800;
+        }
+        .object-fit-cover {
+            object-fit: cover;
+        }
+        /* Surcouche d'alerte plein écran personnalisée */
+        .blessing-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+        .blessing-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .blessing-card {
+            transform: scale(0.8);
+            transition: transform 0.4s ease;
+        }
+        .blessing-overlay.show .blessing-card {
+            transform: scale(1);
+        }
+        /* Style d'édition vert pur et gras demandé pour le membre */
+        .edit-pure-green {
+            color: #00FF00 !important;
+            font-weight: bold !important;
+        }
+        .edit-pure-green class, .edit-pure-green label, .edit-pure-green input, .edit-pure-green select {
+            font-weight: bold !important;
+        }
+        /* Curseur pour indiquer que les lignes du registre sont cliquables */
+        .clickable-row {
+            cursor: pointer;
+        }
+        /* Style pour les lignes en lecture seule (non modifiables) */
+        .readonly-row {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .readonly-row .clickable-row {
+            cursor: not-allowed;
+        }
+        /* Badge Chef de Famille */
+        .chef-badge {
+            background-color: #ffc107;
+            color: #000;
+            font-size: 0.65rem;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 20px;
+            margin-left: 5px;
+        }
+        /* Style pour la barre de navigation */
+        .nav-link-custom {
+            color: rgba(255,255,255,0.8);
+            transition: all 0.2s ease;
+            font-weight: 500;
+            margin: 0 0.25rem;
+        }
+        .nav-link-custom:hover, .nav-link-custom.active {
+            color: #0d6efd;
+            background-color: rgba(13, 110, 253, 0.15);
+            border-radius: 8px;
+        }
+        .user-badge-small {
+            font-size: 0.7rem;
+            background-color: rgba(13, 110, 253, 0.2);
+            border-radius: 30px;
+            padding: 4px 12px;
+        }
+        /* Styles pour le menu burger et l'utilisateur connecté */
+        .navbar-toggler-custom {
+            border-color: rgba(255,255,255,0.5);
+        }
+        .navbar-toggler-custom:focus {
+            box-shadow: none;
+        }
+        .connected-user-name {
+            font-size: 0.75rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 130px;
+            display: inline-block;
+        }
+        .user-info-header {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 5px;
+        }
+        @media (max-width: 768px) {
+            .connected-user-name {
+                max-width: 100px;
+            }
+            .user-badge-small {
+                font-size: 0.65rem;
+                padding: 3px 8px;
+            }
+        }
+
+        /* Animations et Styles du Toast Permanent de Connexion */
+        @keyframes pulse-glow-online {
+            0% { box-shadow: 0 0 4px #00ff00; transform: scale(1); }
+            50% { box-shadow: 0 0 12px #00ff00; transform: scale(1.03); }
+            100% { box-shadow: 0 0 4px #00ff00; transform: scale(1); }
+        }
+        @keyframes pulse-glow-offline {
+            0% { box-shadow: 0 0 4px #ff0000; transform: scale(1); }
+            50% { box-shadow: 0 0 12px #ff0000; transform: scale(1.03); }
+            100% { box-shadow: 0 0 4px #ff0000; transform: scale(1); }
+        }
+        .network-status-toast-mini {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.05rem;
+            padding: 3px 10px;
+            border-radius: 50px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+        .status-online-mini {
+            background-color: rgba(0, 255, 0, 0.15);
+            color: #39FF14;
+            border: 1px solid #00ff00;
+            animation: pulse-glow-online 2s infinite ease-in-out;
+        }
+        .status-offline-mini {
+            background-color: rgba(255, 0, 0, 0.15);
+            color: #FF3131;
+            border: 1px solid #ff0000;
+            animation: pulse-glow-offline 2s infinite ease-in-out;
+        }
+        .blink-dot {
+            width: 6px;
+            height: 6px;
+            background-color: currentColor;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Style pour les champs de conjoints multiples */
+        .spouse-entry {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-left: 3px solid #0d6efd;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+        }
+        .spouse-entry .btn-remove-spouse {
+            margin-top: 5px;
+        }
+        .spouse-entry-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #0dcaf0;
+        }
+        .edit-spouse-entry {
+            background-color: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid #198754;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+        }
+        .edit-spouse-entry .btn-remove-spouse {
+            margin-top: 5px;
+        }
+        .edit-spouse-entry-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #00FF00;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <header class="bg-dark text-white py-3 shadow-sm border-bottom border-primary border-3">
+        <div class="container">
+            <div class="row align-items-center gy-2">
+                <div class="col-md-5 d-flex align-items-center">
+                    <div class="position-relative me-3">
+                        <img src="papa.png" id="chef-display-photo" alt="Atizoun Plateny AMOUSSOU" class="rounded-circle border border-2 border-primary object-fit-cover shadow" style="width: 70px; height: 70px; min-width: 70px;">
+                        <span class="position-absolute bottom-0 end-0 bg-success border border-white rounded-circle p-2" title="Chef de Famille en ligne"></span>
+                    </div>
+                    <div>
+                        <h5 class="mb-1 text-primary fw-bold" style="font-family: 'Montserrat', sans-serif;">
+                            <span id="chef-display-name">Atizoun Plateny AMOUSSOU</span>
+                            <button class="btn btn-sm text-light p-0 ms-1" id="edit-chef-btn" onclick="openEditChefModal()" title="Modifier les informations du Chef de Famille"><i class="bi bi-pencil-square text-primary"></i></button>
+                        </h5>
+                        <p class="mb-0 small text-light opacity-75">
+                            <i class="bi bi-person-badge-fill text-primary"></i> Chef de Famille
+                        </p>
+                        <p class="mb-0 small text-light opacity-75 d-flex align-items-center gap-1">
+                            <button class="btn btn-xs btn-primary py-0 px-1 rounded style-sm" style="font-size: 0.7rem;" onclick="triggerPhoneCall()" title="Appeler et copier le numéro"><i class="bi bi-telephone-outbound-fill"></i> Appeler</button>
+                            <span id="chef-display-phone">+229 01 97 74 40 35</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-center navbar navbar-dark p-0">
+                    <div class="d-flex flex-column align-items-center justify-content-center w-100">
+                        <h1 class="mb-1 text-white fw-extrabold tracking-wide" style="font-family: 'Cinzel', serif; font-size: 1.8rem; text-shadow: 0px 2px 4px rgba(0,0,0,0.5);">
+                            AMOUSSOU <span class="text-primary">CONNECT</span>
+                        </h1>
+                        <div id="pwa-network-toast" class="network-status-toast-mini status-online-mini">
+                            <span class="blink-dot"></span> <span id="network-toast-text">En Ligne</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3 text-md-end">
+                    <div class="user-info-header">
+                        <div class="bg-secondary bg-opacity-25 p-2 rounded border border-secondary border-opacity-50 w-100">
+                            <div class="small text-uppercase tracking-wider text-primary fw-bold" style="font-size: 0.7rem;">Horloge Familiale</div>
+                            <div id="current-date" class="small text-white opacity-90 fw-semibold">Chargement date...</div>
+                            <div id="family-chronometer" class="fs-4 fw-bold text-warning font-monospace mt-1">00:00:00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-2 pt-1 border-top border-secondary border-opacity-25">
+                <div class="col-12">
+                    <nav class="navbar navbar-expand-lg navbar-dark p-0">
+                        <div class="container-fluid px-0">
+                            <button class="navbar-toggler navbar-toggler-custom" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Basculer la navigation">
+                                <span class="navbar-toggler-icon"></span>
+                            </button>
+                            <div class="collapse navbar-collapse" id="mainNavbar">
+                                <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-lg-center">
+                                    <li class="nav-item">
+                                        <a class="nav-link nav-link-custom" href="index.html"><i class="bi bi-house-door-fill"></i> Accueil</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link nav-link-custom active" href="membres.html"><i class="bi bi-people-fill"></i> Membres</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link nav-link-custom" href="maj.html"><i class="bi bi-pencil-square"></i> Mise à jour</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link nav-link-custom" href="trombinoscope.html"><i class="bi bi-images"></i> Trombinoscope</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link nav-link-custom" href="configuration.html"><i class="bi bi-sliders2"></i> Configuration</a>
+                                    </li>
+                                    <li class="nav-item ms-lg-2 my-2 my-lg-0">
+                                        <button id="pwa-install-btn" class="btn btn-sm btn-warning fw-bold px-3 rounded-pill d-none" onclick="triggerPWAInstallation()">
+                                            <i class="bi bi-download"></i> Installer l'App
+                                        </button>
+                                    </li>
+                                </ul>
+                                <div class="d-flex flex-column align-items-end gap-1">
+                                    <div class="user-badge-small d-flex align-items-center gap-2">
+                                        <i class="bi bi-person-circle"></i>
+                                        <span id="connected-username" class="connected-user-name">Non connecté</span>
+                                    </div>
+                                    <button id="logout-btn" class="btn btn-sm btn-outline-danger" onclick="logout()">
+                                        <i class="bi bi-box-arrow-right"></i> Déconnexion
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container my-4" id="app-container">
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Chargement...</span>
+            </div>
+            <p class="mt-2 text-muted">Initialisation du registre des membres et synchronisation Cloud...</p>
+        </div>
+    </main>
+
+    <div class="modal fade" id="editMemberModal" tabindex="-1" aria-labelledby="editMemberModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content bg-dark border border-success">
+                <div class="modal-header border-bottom border-success">
+                    <h5 class="modal-title edit-pure-green" id="editMemberModalLabel"><i class="bi bi-pencil-square"></i> Modifier la Fiche Membre</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body edit-pure-green">
+                    <div id="edit-member-age-insights" class="mb-3 p-2 rounded border border-warning bg-secondary bg-opacity-25 text-warning small d-none"></div>
+
+                    <form id="edit-member-form">
+                        <input type="hidden" id="edit-m-id">
+                        <div class="mb-3">
+                            <label class="form-label">Nom et prénom complet</label>
+                            <input type="text" id="edit-m-name" class="form-control text-success border-success bg-transparent fw-bold" list="memory-names" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label"><i class="bi bi-briefcase-fill"></i> Profession</label>
+                            <input type="text" id="edit-m-profession" class="form-control text-success border-success bg-transparent fw-bold" placeholder="Ex: Enseignant, Médecin, Agriculteur, Commerçant...">
+                            <div class="form-text text-success-emphasis">Profession ou métier exercé par le membre</div>
+                        </div>
+                        <div class="mb-3 form-check form-switch text-warning">
+                            <input class="form-check-input border-warning" type="checkbox" id="edit-m-is-married" onchange="toggleEditSpouseFields(this.checked)">
+                            <label class="form-check-label fw-bold" for="edit-m-is-married">Situation matrimoniale : Membre marié(e)</label>
+                        </div>
+                        <div id="edit-spouse-count-container" class="mb-3 d-none">
+                            <label class="form-label text-warning">Nombre de conjoints (max 3)</label>
+                            <select id="edit-m-spouse-count" class="form-select text-success border-success bg-transparent fw-bold" onchange="updateEditSpouseFields()" style="background-color: #212529;">
+                                <option value="1">1 conjoint(e)</option>
+                                <option value="2">2 conjoint(e)s</option>
+                                <option value="3">3 conjoint(e)s</option>
+                            </select>
+                            <div class="form-text text-warning small">Sélectionnez le nombre de conjoints à renseigner</div>
+                        </div>
+                        <div id="edit-spouse-fields-container" class="mb-3 d-none border border-success p-2 rounded bg-secondary bg-opacity-10">
+                            </div>
+                        <div class="mb-3 form-check form-switch text-primary">
+                            <input class="form-check-input border-primary" type="checkbox" id="edit-m-is-chef" onchange="toggleEditChefField(this.checked)">
+                            <label class="form-check-label fw-bold text-primary" for="edit-m-is-chef">👑 Désigner comme Chef de Famille</label>
+                            <div class="form-text text-warning small" id="edit-chef-warning"></div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Sexe</label>
+                                <select id="edit-m-gender" class="form-select text-success border-success bg-transparent fw-bold" style="background-color: #212529;" onchange="updateEditSpouseLabel()" required>
+                                    <option value="M" class="text-dark">Masculin</option>
+                                    <option value="F" class="text-dark">Féminin</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Statut Vital</label>
+                                <select id="edit-m-vital" class="form-select text-success border-success bg-transparent fw-bold" style="background-color: #212529;" onchange="toggleEditDeceasedFields(this.value)" required>
+                                    <option value="vivant" class="text-dark">Vivant</option>
+                                    <option value="décédé" class="text-dark">Décédé</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="edit-deceased-fields-container" class="row g-2 mb-3 d-none border border-danger p-2 rounded bg-danger bg-opacity-10">
+                            <div class="col-6">
+                                <label class="form-label text-danger">Date du décès</label>
+                                <input type="date" id="edit-m-deathdate" class="form-control text-success border-danger bg-transparent fw-bold">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label text-danger">Lieu du décès</label>
+                                <input type="text" id="edit-m-deathplace" class="form-control text-success border-danger bg-transparent fw-bold" placeholder="Ex: Cotonou">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Date de naissance</label>
+                                <input type="date" id="edit-m-birthdate" class="form-control text-success border-success bg-transparent fw-bold" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Lieu de naissance</label>
+                                <input type="text" id="edit-m-birthplace" class="form-control text-success border-success bg-transparent fw-bold" required>
+                            </div>
+                        </div>
+                        
+                        <div id="edit-affiliation-fields-container">
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label">Nom complet du Père</label>
+                                    <input type="text" id="edit-m-father-name" class="form-control text-success border-success bg-transparent fw-bold" list="memory-names" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Provenance du Père</label>
+                                    <input type="text" id="edit-m-father-origin" class="form-control text-success border-success bg-transparent fw-bold" list="memory-origins" required>
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label">Nom complet de la Mère</label>
+                                    <input type="text" id="edit-m-mother-name" class="form-control text-success border-success bg-transparent fw-bold" list="memory-names" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Provenance de la Mère</label>
+                                    <input type="text" id="edit-m-mother-origin" class="form-control text-success border-success bg-transparent fw-bold" list="memory-origins" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Remplacer la photo du membre</label>
+                            <input type="file" id="edit-m-photo" class="form-control text-success border-success bg-transparent fw-bold" accept="image/*">
+                        </div>
+                        <div class="mb-3 bg-secondary bg-opacity-25 p-2 rounded border border-info">
+                            <label class="form-label text-info fw-bold"><i class="bi bi-key-fill"></i> Code de connexion personnel (4 chiffres)</label>
+                            <input type="password" id="edit-m-personal-code" class="form-control border-info bg-transparent text-info fw-bold" placeholder="Entrez un code à 4 chiffres" maxlength="4" pattern="[0-9]{4}">
+                            <div class="form-text text-info small">Code secret individuel pour l'authentification (optionnel, 4 chiffres)</div>
+                        </div>
+                        <div class="mb-3 bg-secondary bg-opacity-25 p-2 rounded border border-success" id="auth-code-container">
+                            <label class="form-label text-warning">Code Secret de Sécurité de la Famille</label>
+                            <input type="password" id="edit-m-auth" class="form-control border-warning bg-transparent text-warning fw-bold" placeholder="Entrez le code requis" required>
+                            <div class="form-text text-warning small" id="auth-code-hint"></div>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <button type="button" class="btn btn-outline-light btn-sm fw-bold" data-bs-dismiss="modal">Annuler</button>
+                            <button type="button" class="btn btn-success btn-sm fw-bold px-4" id="submit-edit-btn" onclick="submitMemberEdition()">Confirmer la mise à jour</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editChefModal" tabindex="-1" aria-labelledby="editChefModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark text-white border border-primary">
+                <div class="modal-header border-bottom border-primary">
+                    <h5 class="modal-title text-primary fw-bold" id="editChefModalLabel"><i class="bi bi-person-fill-gear"></i> Paramètres d'identité du Chef de Famille</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="chef-form">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Nom complet du Chef de Famille</label>
+                            <input type="text" id="chef-input-name" class="form-control bg-transparent text-white border-secondary" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Numéro de téléphone principal</label>
+                            <input type="text" id="chef-input-phone" class="form-control bg-transparent text-white border-secondary" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Remplacer l'image d'en-tête (papa.png)</label>
+                            <input type="file" id="chef-input-photo" class="form-control bg-transparent text-white border-secondary" accept="image/*">
+                            <div class="form-text text-muted">Cette image remplacera l'illustration racine du fichier externe.</div>
+                        </div>
+                        <div class="mb-3 bg-secondary bg-opacity-25 p-2 rounded border border-danger">
+                            <label class="form-label text-warning fw-bold">Code Secret de Validation</label>
+                            <input type="password" id="chef-input-auth" class="form-control bg-transparent text-warning border-warning" placeholder="Entrez le code requis pour valider" required>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Annuler</button>
+                            <button type="button" class="btn btn-primary btn-sm px-4" onclick="submitChefEdition()">Appliquer les changements</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <datalist id="memory-names"></datalist>
+    <datalist id="memory-origins"></datalist>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+        <div id="app-toast" class="toast align-items-center text-white bg-dark border-0 rounded shadow bg-opacity-75" role="alert" aria-live="assertive" aria-atomic="true" style="backdrop-filter: blur(5px);">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-message"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="blessing-screen" class="blessing-overlay">
+        <div class="text-center text-white p-5 rounded-4 blessing-card" style="max-width: 600px;">
+            <div class="mb-4">
+                <i class="bi bi-heart-pulse-fill text-danger display-1 animate-pulse"></i>
+            </div>
+            <h1 class="fw-bold tracking-wide mb-3" style="font-family: 'Cinzel', serif; font-size: 2.5rem; color: #ffca28; text-shadow: 0 4px 15px rgba(0,0,0,0.6);">
+                Pépé CASMIR et Mémé Marie vous bénissent
+            </h1>
+            <p class="fs-5 text-light opacity-90">Le nouveau membre de la lignée a été correctement inscrit au registre familial.</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+        import { getDatabase, ref, set, push, onValue, update, remove } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+        // Configuration Firebase fournie
+        const firebaseConfig = {
+            apiKey: "AIzaSyCvj8YFbkfYUS7sWrTQ5n-ap80cffu6fyw",
+            authDomain: "amoussou-connect.firebaseapp.com",
+            projectId: "amoussou-connect",
+            storageBucket: "amoussou-connect.firebasestorage.app",
+            messagingSenderId: "664962697947",
+            appId: "1:664962697947:web:5f400408e108c94bc9dafe",
+            databaseURL: "https://amoussou-connect-default-rtdb.europe-west1.firebasedatabase.app/"
+        };
+
+        // Initialisation de Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Références Cloud globales pour l'application
+        const membersRef = ref(db, "family_members");
+        const poolRef = ref(db, "family_names_pool");
+        const chefRef = ref(db, "family_chef_identity");
+        const codesRef = ref(db, "family_personal_codes");
+        const secretCodeRef = ref(db, "family_secret_code");
+
+        // ==========================================
+        // AUTHENTIFICATION - Vérification et déconnexion
+        // ==========================================
+        window.checkAuthentication = function() {
+            const publicPages = ['login.html', 'login-member.html'];
+            const currentPage = window.location.pathname.split('/').pop();
+            
+            if (!publicPages.includes(currentPage)) {
+                const isAuthenticated = localStorage.getItem('family_auth') === 'authenticated';
+                if (!isAuthenticated) {
+                    window.location.href = 'login.html';
+                }
+            }
+        };
+        window.checkAuthentication();
+        
+        let currentUser = null;
+        let isChefConnected = false;
+
+        window.loadCurrentUser = function() {
+            const storedUser = localStorage.getItem('family_current_member');
+            if (storedUser) {
+                currentUser = JSON.parse(storedUser);
+                isChefConnected = (currentUser.role === 'chef');
+                updateUserDisplay();
+            } else {
+                const storedMember = localStorage.getItem('family_user');
+                if (storedMember) {
+                    try {
+                        const parsedMember = JSON.parse(storedMember);
+                        currentUser = { id: parsedMember.id, name: parsedMember.name, role: parsedMember.role || 'member' };
+                        isChefConnected = (currentUser.role === 'chef');
+                        updateUserDisplay();
+                    } catch(e) {}
+                }
+            }
+        };
+
+        window.updateUserDisplay = function() {
+            const usernameSpan = document.getElementById('connected-username');
+            if (usernameSpan && currentUser) {
+                const roleIcon = isChefConnected ? '👑 ' : '👤 ';
+                usernameSpan.innerHTML = roleIcon + currentUser.name;
+            }
+        };
+
+        window.logout = function() {
+            localStorage.removeItem('family_auth');
+            localStorage.removeItem('family_auth_remember');
+            localStorage.removeItem('family_user');
+            localStorage.removeItem('family_current_member');
+            localStorage.removeItem('family_last_member');
+            window.location.href = 'login.html';
+        };
+
+        // ==========================================
+        // ETAT DE L'APPLICATION (SOURCE UNIQUE CLOUD)
+        // ==========================================
+        const APP_STATE = {
+            currentSection: 'membres',
+            secretCode: '1984',
+            searchQuery: '',
+            filterVital: 'tous',
+            members: [],
+            namesPool: [],
+            chefData: {
+                name: "Atizoun Plateny AMOUSSOU",
+                phone: "+229 01 97 74 40 35",
+                photo: "papa.png"
+            },
+            personalCodes: {},
+            loggedInUser: currentUser
+        };
+
+        // Écouteur en temps réel pour le Code Secret Global
+        onValue(secretCodeRef, (snapshot) => {
+            if (snapshot.exists()) {
+                APP_STATE.secretCode = snapshot.val();
+            } else {
+                set(secretCodeRef, APP_STATE.secretCode);
+            }
+        });
+
+        // Écouteur en temps réel de l'identité du Chef de Famille racine
+        onValue(chefRef, (snapshot) => {
+            if (snapshot.exists()) {
+                APP_STATE.chefData = snapshot.val();
+                updateHeaderChefDisplay();
+            } else {
+                set(chefRef, APP_STATE.chefData);
+            }
+        });
+
+        // Écouteur en temps réel des codes personnels
+        onValue(codesRef, (snapshot) => {
+            if (snapshot.exists()) {
+                APP_STATE.personalCodes = snapshot.val();
+            }
+        });
+
+        // Écouteur en temps réel du pool de noms éligibles
+        onValue(poolRef, (snapshot) => {
+            APP_STATE.namesPool = [];
+            if (snapshot.exists()) {
+                const data = snapshot.val();
+                if (Array.isArray(data)) {
+                    APP_STATE.namesPool = data.filter(Boolean).map(n => typeof n === 'string' ? { name: n, isAncestor: false } : n);
+                } else {
+                    Object.keys(data).forEach(key => {
+                        APP_STATE.namesPool.push(data[key]);
+                    });
+                }
+            }
+            refreshDatalistMemory();
+        });
+
+        // Écouteur maître en temps réel pour le Registre des Membres de la famille
+        onValue(membersRef, (snapshot) => {
+            APP_STATE.members = [];
+            if (snapshot.exists()) {
+                const data = snapshot.val();
+                Object.keys(data).forEach(key => {
+                    APP_STATE.members.push(data[key]);
+                });
+            }
+            
+            APP_STATE.members.sort((a, b) => a.id - b.id);
+            
+            updateHeaderChefDisplay();
+            refreshDatalistMemory();
+            
+            const container = document.getElementById('app-container');
+            if (container) {
+                renderMembresView(container);
+            }
+        });
+
+        window.getCurrentChefMemberId = function() {
+            const chefMember = APP_STATE.members.find(m => m.isChef === true);
+            return chefMember ? chefMember.id : null;
+        };
+
+        window.updateHeaderChefDisplay = function() {
+            const chefMember = APP_STATE.members.find(m => m.isChef === true);
+            if (chefMember) {
+                document.getElementById('chef-display-name').textContent = chefMember.name;
+                document.getElementById('chef-display-phone').textContent = chefMember.phone || APP_STATE.chefData.phone;
+                if (chefMember.photo && chefMember.photo !== "https://cdn-icons-png.flaticon.com/512/149/149071.png") {
+                    document.getElementById('chef-display-photo').src = chefMember.photo;
+                } else {
+                    document.getElementById('chef-display-photo').src = APP_STATE.chefData.photo;
+                }
+                
+                if (APP_STATE.chefData.name !== chefMember.name || APP_STATE.chefData.phone !== (chefMember.phone || APP_STATE.chefData.phone)) {
+                    update(chefRef, {
+                        name: chefMember.name,
+                        phone: chefMember.phone || APP_STATE.chefData.phone
+                    });
+                }
+            } else {
+                document.getElementById('chef-display-name').textContent = APP_STATE.chefData.name;
+                document.getElementById('chef-display-phone').textContent = APP_STATE.chefData.phone;
+                document.getElementById('chef-display-photo').src = APP_STATE.chefData.photo;
+            }
+        };
+
+        window.toggleEditChefField = function(isChef) {
+            const currentMemberId = parseInt(document.getElementById('edit-m-id').value);
+            const warningSpan = document.getElementById('edit-chef-warning');
+            const currentChefId = getCurrentChefMemberId();
+            
+            if (isChef && currentChefId !== null && currentChefId !== currentMemberId) {
+                alert(`⚠️ Un Chef de Famille est déjà désigné (${APP_STATE.members.find(m => m.id === currentChefId)?.name}).\n\nSeul un Chef peut exister. Désignez d'abord l'autre membre comme non-Chef.`);
+                document.getElementById('edit-m-is-chef').checked = false;
+                if (warningSpan) warningSpan.textContent = "⚠️ Un autre membre est déjà Chef de Famille !";
+                setTimeout(() => { if(warningSpan) warningSpan.textContent = ""; }, 3000);
+            } else {
+                if (warningSpan) warningSpan.textContent = "";
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCurrentUser();
+            initClock();
+        });
+
+        window.triggerPhoneCall = function() {
+            const chefName = document.getElementById('chef-display-name').textContent;
+            const phoneNumber = document.getElementById('chef-display-phone').textContent.replace(/\s+/g, '');
+            navigator.clipboard.writeText(document.getElementById('chef-display-phone').textContent).then(() => {
+                showToast(`📋 Numéro du Chef ${chefName} copié et appel lancé.`);
+                window.location.href = `tel:${phoneNumber}`;
+            }).catch(() => {
+                window.location.href = `tel:${phoneNumber}`;
+            });
+        };
+
+        function initClock() {
+            const dateEl = document.getElementById('current-date');
+            const chronoEl = document.getElementById('family-chronometer');
+            setInterval(() => {
+                const now = new Date();
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                dateEl.textContent = now.toLocaleDateString('fr-FR', options);
+                chronoEl.textContent = now.toLocaleTimeString('fr-FR');
+            }, 1000);
+        }
+
+        window.toggleEditDeceasedFields = function(status) {
+            const container = document.getElementById('edit-deceased-fields-container');
+            const deathDate = document.getElementById('edit-m-deathdate');
+            const deathPlace = document.getElementById('edit-m-deathplace');
+            
+            if (status === 'décédé') {
+                container.classList.remove('d-none');
+                deathDate.setAttribute('required', 'required');
+                deathPlace.setAttribute('required', 'required');
+            } else {
+                container.classList.add('d-none');
+                deathDate.removeAttribute('required');
+                deathPlace.removeAttribute('required');
+                deathDate.value = '';
+                deathPlace.value = '';
+            }
+        };
+
+        window.computeMemberInsights = function(birthdateStr, vitalStatus, deathdateStr) {
+            if (!birthdateStr) return '';
+            const now = new Date();
+            const birthDate = new Date(birthdateStr);
+            let endDate = vitalStatus === 'décédé' && deathdateStr ? new Date(deathdateStr) : now;
+            let age = endDate.getFullYear() - birthDate.getFullYear();
+            const m = endDate.getMonth() - birthDate.getMonth();
+            if (m < 0 || (m === 0 && endDate.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            
+            let ageText = vitalStatus === 'décédé' ? `🪦 Décédé(e) à l'âge de <strong>${age} ans</strong>` : `🎂 Âge actuel : <strong>${age} ans</strong>`;
+            let reminderText = '';
+            if (vitalStatus === 'décédé' && deathdateStr) {
+                const deathDate = new Date(deathdateStr);
+                let nextDeathAnniv = new Date(now.getFullYear(), deathDate.getMonth(), deathDate.getDate());
+                if (now > nextDeathAnniv) nextDeathAnniv.setFullYear(now.getFullYear() + 1);
+                reminderText = `🙏 Prochain hommage : <strong>${nextDeathAnniv.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</strong>`;
+            } else {
+                let nextBirthAnniv = new Date(now.getFullYear(), birthDate.getMonth(), birthDate.getDate());
+                if (now > nextBirthAnniv) nextBirthAnniv.setFullYear(now.getFullYear() + 1);
+                reminderText = `🎉 Prochain anniversaire : <strong>${nextBirthAnniv.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</strong>`;
+            }
+            return `<div>${ageText}</div><div class="mt-1">${reminderText}</div>`;
+        };
+
+        // ==========================================
+        // VUE ET RECHERCHE DYNAMIQUE DES MEMBRES
+        // ==========================================
+        window.renderMembresView = function(container) {
+            container.innerHTML = `
+                <div class="row g-4">
+                    <div class="col-lg-4">
+                        <div class="card shadow-sm border-0 border-top border-primary border-3 stick-top">
+                            <div class="card-header bg-white py-3">
+                                <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-search text-primary"></i> Filtrer le Registre</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Recherche globale</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-transparent text-muted"><i class="bi bi-person-lines-fill"></i></span>
+                                        <input type="text" id="member-search-input" class="form-control" placeholder="Nom, métier, provenance..." value="${APP_STATE.searchQuery}" oninput="handleSearch(this.value)">
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label fw-semibold">Statut Vital</label>
+                                    <select id="member-vital-filter" class="form-select" onchange="handleVitalFilter(this.value)">
+                                        <option value="tous" ${APP_STATE.filterVital === 'tous' ? 'selected' : ''}>Tous les membres</option>
+                                        <option value="vivant" ${APP_STATE.filterVital === 'vivant' ? 'selected' : ''}>Vivants uniquement</option>
+                                        <option value="décédé" ${APP_STATE.filterVital === 'décédé' ? 'selected' : ''}>Décédés uniquement</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-8">
+                        <div class="card shadow-sm border-0 mb-3">
+                            <div class="card-body d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <h5 class="mb-0 fw-bold text-dark d-inline-block me-2"><i class="bi bi-people-fill text-success"></i> Fiches de la Lignée</h5>
+                                    <span class="badge bg-primary rounded-pill" id="filtered-count">0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm border-0">
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Membre (Cliquer pour modifier)</th>
+                                                <th>Lignée Paternelle & Maternelle</th>
+                                                <th class="text-end px-3">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="membres-table-body">
+                                            ${renderMembresTableRows()}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            updateFilteredCount();
+        };
+
+        window.handleSearch = function(val) {
+            APP_STATE.searchQuery = val.trim().toLowerCase();
+            refreshMembresTable();
+        };
+
+        window.handleVitalFilter = function(val) {
+            APP_STATE.filterVital = val;
+            refreshMembresTable();
+        };
+
+        function refreshMembresTable() {
+            const tbody = document.getElementById('membres-table-body');
+            if (tbody) {
+                tbody.innerHTML = renderMembresTableRows();
+                updateFilteredCount();
+            }
+        }
+
+        function updateFilteredCount() {
+            const countSpan = document.getElementById('filtered-count');
+            if (countSpan) {
+                const rows = document.querySelectorAll('#membres-table-body tr:not(.no-data-row)');
+                countSpan.textContent = `${rows.length} trouvé(s) / ${APP_STATE.members.length}`;
+            }
+        }
+
+        window.renderMembresTableRows = function() {
+            const filtered = APP_STATE.members.filter(member => {
+                const matchesVital = APP_STATE.filterVital === 'tous' || member.vital === APP_STATE.filterVital;
+                
+                const query = APP_STATE.searchQuery;
+                const matchesQuery = !query || 
+                    (member.name && member.name.toLowerCase().includes(query)) ||
+                    (member.profession && member.profession.toLowerCase().includes(query)) ||
+                    (member.birthplace && member.birthplace.toLowerCase().includes(query)) ||
+                    (member.fatherName && member.fatherName.toLowerCase().includes(query)) ||
+                    (member.motherName && member.motherName.toLowerCase().includes(query)) ||
+                    (member.spouses && member.spouses.some(s => s.name && s.name.toLowerCase().includes(query)));
+                
+                return matchesVital && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                return `<tr class="no-data-row"><td colspan="3" class="text-center py-4 text-muted">Aucun membre ne correspond aux critères de recherche.</td></tr>`;
+            }
+
+            return filtered.map(member => {
+                const isDeceased = member.vital === 'décédé';
+                const vitalBadge = isDeceased 
+                    ? `<span class="badge bg-danger rounded-pill small ms-1"><i class="bi bi-heartbreak-fill"></i> Décédé(e)</span>` 
+                    : `<span class="badge bg-success rounded-pill small ms-1"><i class="bi bi-heart-fill"></i> Vivant(e)</span>`;
+
+                const chefBadge = member.isChef ? `<span class="chef-badge"><i class="bi bi-crown-fill"></i> Chef de Famille</span>` : '';
+                
+                let marriedStatus = `<div class="small text-muted mt-1">Célibataire</div>`;
+                if (member.isMarried && member.spouses && member.spouses.length > 0) {
+                    const spouseLabels = member.spouses.map((s, idx) => {
+                        const label = member.gender === 'F' ? 'Époux' : 'Épouse';
+                        return `<div><i class="bi bi-heart-fill text-danger"></i> <strong>${label} n°${idx+1} :</strong> ${s.name || 'Non renseigné'} ${s.origin ? `<span class="text-muted">(${s.origin})</span>` : ''}</div>`;
+                    }).join('');
+                    marriedStatus = `<div class="small text-primary mt-1">${spouseLabels}</div>`;
+                } else if (member.isMarried) {
+                    const label = member.gender === 'F' ? 'Époux' : 'Épouse';
+                    marriedStatus = `<div class="small text-primary mt-1"><i class="bi bi-heart-fill text-danger"></i> <strong>${label} :</strong> ${member.spouseName || 'Non renseigné'} ${member.spouseOrigin ? `<span class="text-muted">(${member.spouseOrigin})</span>` : ''}</div>`;
+                }
+                
+                const professionDisplay = member.profession 
+                    ? `<div class="small text-secondary mt-1"><i class="bi bi-briefcase-fill"></i> <strong>Profession :</strong> ${member.profession}</div>`
+                    : '';
+
+                const isAnc = !member.fatherName && !member.motherName;
+                const deathLineageInfo = isDeceased && member.deathdate 
+                    ? `<div class="small text-danger">🪦 <strong>Décès :</strong> le ${formatDate(member.deathdate)} à ${member.deathplace || 'Non renseigné'}</div>` 
+                    : '';
+
+                const lineageInfo = isAnc 
+                    ? `<div class="small text-warning fw-bold"><i class="bi bi-crown-fill"></i> Point de départ (Ancêtre Racine)</div>${marriedStatus}${professionDisplay}${deathLineageInfo}`
+                    : `
+                    <div class="small mb-1"><strong>Père :</strong> ${member.fatherName || 'Non renseigné'} ${member.fatherOrigin ? `<span class="text-muted">(${member.fatherOrigin})</span>` : ''}</div>
+                    <div class="small mb-1"><strong>Mère :</strong> ${member.motherName || 'Non renseigné'} ${member.motherOrigin ? `<span class="text-muted">(${member.motherOrigin})</span>` : ''}</div>
+                    ${marriedStatus}
+                    ${professionDisplay}
+                    ${deathLineageInfo}
+                `;
+
+                return `
+                    <tr class="clickable-row" onclick="openEditMemberModal(${member.id}, event)">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <img src="${member.photo}" class="rounded-circle border me-2 object-fit-cover" style="width: 40px; height: 40px; ${isDeceased ? 'filter: grayscale(100%); opacity: 0.7;' : ''}">
+                                <div>
+                                    <div class="fw-bold text-dark">
+                                        ${member.name} 
+                                        <span class="badge bg-light text-secondary border small">${member.gender || 'M'}</span>
+                                        ${vitalBadge}
+                                        ${chefBadge}
+                                    </div>
+                                    <div class="small text-muted">Né(e) le ${formatDate(member.birthdate)} à ${member.birthplace}</div>
+                                </div>
+                            </div>
+                         </td>
+                         <td>${lineageInfo}</td>
+                        <td class="text-end px-3">
+                            <button class="btn btn-outline-danger btn-sm border-0 rounded-circle" onclick="event.stopPropagation(); deleteMember(${member.id})" title="Supprimer">
+                                <i class="bi bi-trash3-fill"></i>
+                            </button>
+                         </td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        // ==========================================
+        // CONFIGURATION DU FORMULAIRE D'ÉDITION ET RECOUVREMENT MULTIPLE
+        // ==========================================
+        window.updateEditSpouseFields = function() {
+            const container = document.getElementById('edit-spouse-fields-container');
+            const countSelect = document.getElementById('edit-m-spouse-count');
+            const isMarried = document.getElementById('edit-m-is-married').checked;
+            
+            if (!isMarried || !container) {
+                if (container) container.innerHTML = '';
+                return;
+            }
+
+            const count = parseInt(countSelect.value);
+            const gender = document.getElementById('edit-m-gender').value;
+            const spouseLabel = gender === 'F' ? 'Époux (Mari)' : 'Épouse (Femme)';
+
+            const memberId = document.getElementById('edit-m-id').value;
+            const member = APP_STATE.members.find(m => m.id == memberId);
+            const existingSpouses = member && member.spouses ? member.spouses : [];
+
+            let html = `<div class="fw-bold edit-pure-green mb-2"><i class="bi bi-people-fill"></i> ${count} conjoint(e)(s)</div>`;
+            
+            for (let i = 0; i < count; i++) {
+                const existing = existingSpouses[i] || {};
+                html += `
+                    <div class="edit-spouse-entry">
+                        <div class="edit-spouse-entry-label"><i class="bi bi-person-heart"></i> ${spouseLabel} n°${i+1}</div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-12">
+                                <label class="form-label small">Nom complet</label>
+                                <input type="text" name="edit-m-spouse-name-${i}" class="form-control form-control-sm text-success border-success bg-transparent fw-bold" list="memory-names" placeholder="Nom du conjoint" value="${existing.name || ''}">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Provenance / Origine</label>
+                                <input type="text" name="edit-m-spouse-origin-${i}" class="form-control form-control-sm text-success border-success bg-transparent fw-bold" list="memory-origins" placeholder="Origine" value="${existing.origin || ''}">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">N° de Téléphone</label>
+                                <input type="text" name="edit-m-spouse-phone-${i}" class="form-control form-control-sm text-success border-success bg-transparent fw-bold" placeholder="Téléphone" value="${existing.phone || ''}">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small">Photo du conjoint</label>
+                                <input type="file" name="edit-m-spouse-photo-${i}" class="form-control form-control-sm text-success border-success bg-transparent fw-bold" accept="image/*">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        };
+
+        window.updateEditSpouseLabel = function() {
+            if (document.getElementById('edit-m-is-married').checked) {
+                updateEditSpouseFields();
+            }
+        };
+
+        window.toggleEditSpouseFields = function(isMarried) {
+            const spouseContainer = document.getElementById('edit-spouse-fields-container');
+            const countContainer = document.getElementById('edit-spouse-count-container');
+            
+            if (isMarried) {
+                if (spouseContainer) spouseContainer.classList.remove('d-none');
+                if (countContainer) countContainer.classList.remove('d-none');
+                updateEditSpouseFields();
+            } else {
+                if (spouseContainer) {
+                    spouseContainer.classList.add('d-none');
+                    spouseContainer.innerHTML = '';
+                }
+                if (countContainer) countContainer.classList.add('d-none');
+            }
+        };
+
+        function refreshDatalistMemory() {
+            const namesList = document.getElementById('memory-names');
+            const originsList = document.getElementById('memory-origins');
+            
+            const dynamicNames = new Set();
+            APP_STATE.namesPool.forEach(n => {
+                if (n.isAncestor) dynamicNames.add(`${n.name} (Ancêtre)`);
+                else dynamicNames.add(n.name);
+            });
+
+            const dynamicOrigins = new Set([
+                ...APP_STATE.members.map(m => m.birthplace),
+                ...APP_STATE.members.map(m => m.fatherOrigin),
+                ...APP_STATE.members.map(m => m.motherOrigin),
+                ...APP_STATE.members.flatMap(m => m.spouses ? m.spouses.map(s => s.origin).filter(Boolean) : [])
+            ]);
+
+            if (namesList) namesList.innerHTML = Array.from(dynamicNames).filter(Boolean).map(n => `<option value="${n}">`).join('');
+            if (originsList) originsList.innerHTML = Array.from(dynamicOrigins).filter(Boolean).map(o => `<option value="${o}">`).join('');
+        }
+
+        window.openEditChefModal = function() {
+            document.getElementById('chef-input-name').value = APP_STATE.chefData.name;
+            document.getElementById('chef-input-phone').value = APP_STATE.chefData.phone;
+            document.getElementById('chef-input-auth').value = "";
+            const chefModal = new bootstrap.Modal(document.getElementById('editChefModal'));
+            chefModal.show();
+        };
+
+        window.submitChefEdition = function() {
+            const authCode = document.getElementById('chef-input-auth').value;
+            if (authCode !== APP_STATE.secretCode) {
+                alert("❌ Code secret de validation incorrect. Modification rejection.");
+                return;
+            }
+            const name = document.getElementById('chef-input-name').value.trim();
+            const phone = document.getElementById('chef-input-phone').value.trim();
+            const photoInput = document.getElementById('chef-input-photo');
+
+            if (photoInput.files && photoInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        canvas.width = 150; canvas.height = 150;
+                        ctx.drawImage(img, 0, 0, 150, 150);
+                        update(chefRef, { photo: canvas.toDataURL('image/jpeg', 0.8), name, phone }).then(() => {
+                            bootstrap.Modal.getInstance(document.getElementById('editChefModal')).hide();
+                            showToast("✅ Profil du Chef de Famille mis à jour.");
+                        });
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(photoInput.files[0]);
+            } else {
+                update(chefRef, { name, phone }).then(() => {
+                    bootstrap.Modal.getInstance(document.getElementById('editChefModal')).hide();
+                    showToast("✅ Profil du Chef de Famille mis à jour.");
+                });
+            }
+        };
+
+        window.openEditMemberModal = function(memberId, event) {
+            if (event.target.closest('.btn-outline-danger') || event.target.closest('.bi-trash3-fill')) return;
+
+            const member = APP_STATE.members.find(m => m.id === memberId);
+            if (!member) return;
+
+            const isAnc = member.fatherName === "" && member.motherName === "";
+
+            document.getElementById('edit-m-id').value = member.id;
+            document.getElementById('edit-m-name').value = member.name + (isAnc ? " (Ancêtre)" : "");
+            document.getElementById('edit-m-profession').value = member.profession || "";
+            document.getElementById('edit-m-gender').value = member.gender || 'M';
+            document.getElementById('edit-m-vital').value = member.vital || 'vivant';
+            document.getElementById('edit-m-birthdate').value = member.birthdate;
+            document.getElementById('edit-m-birthplace').value = member.birthplace;
+            
+            toggleEditDeceasedFields(member.vital || 'vivant');
+            document.getElementById('edit-m-deathdate').value = member.deathdate || '';
+            document.getElementById('edit-m-deathplace').value = member.deathplace || '';
+
+            const existingPersonalCode = APP_STATE.personalCodes[member.id]?.code || '';
+            document.getElementById('edit-m-personal-code').value = existingPersonalCode;
+
+            const insightsContainer = document.getElementById('edit-member-age-insights');
+            if (insightsContainer) {
+                const insightsHTML = computeMemberInsights(member.birthdate, member.vital, member.deathdate);
+                if (insightsHTML) {
+                    insightsContainer.innerHTML = insightsHTML;
+                    insightsContainer.classList.remove('d-none');
+                } else {
+                    insightsContainer.classList.add('d-none');
+                }
+            }
+            
+            const affContainer = document.getElementById('edit-affiliation-fields-container');
+            if (isAnc) {
+                if (affContainer) affContainer.classList.add('d-none');
+                document.getElementById('edit-m-father-name').value = '';
+                document.getElementById('edit-m-father-origin').value = '';
+                document.getElementById('edit-m-mother-name').value = '';
+                document.getElementById('edit-m-mother-origin').value = '';
+            } else {
+                if (affContainer) affContainer.classList.remove('d-none');
+                document.getElementById('edit-m-father-name').value = member.fatherName || '';
+                document.getElementById('edit-m-father-origin').value = member.fatherOrigin || '';
+                document.getElementById('edit-m-mother-name').value = member.motherName || '';
+                document.getElementById('edit-m-mother-origin').value = member.motherOrigin || '';
+            }
+            
+            const spouseCount = member.spouses ? member.spouses.length : (member.isMarried ? 1 : 0);
+            const isMarried = member.isMarried === true;
+            document.getElementById('edit-m-is-married').checked = isMarried;
+            
+            const countSelect = document.getElementById('edit-m-spouse-count');
+            if (countSelect) {
+                countSelect.value = Math.min(Math.max(spouseCount, 1), 3);
+            }
+            
+            toggleEditSpouseFields(isMarried);
+            document.getElementById('edit-m-is-chef').checked = member.isChef === true;
+
+            const memberModal = new bootstrap.Modal(document.getElementById('editMemberModal'));
+            memberModal.show();
+        };
+
+        window.submitMemberEdition = function() {
+            const id = parseInt(document.getElementById('edit-m-id').value);
+            const authCode = document.getElementById('edit-m-auth').value;
+            if (authCode !== APP_STATE.secretCode) {
+                alert("❌ Code de validation incorrect. Changements annulés.");
+                return;
+            }
+
+            const index = APP_STATE.members.findIndex(m => m.id === id);
+            if (index === -1) return;
+
+            let name = document.getElementById('edit-m-name').value.trim();
+            const isAnc = name.includes('(Ancêtre)');
+            name = name.replace('(Ancêtre)', '').trim();
+
+            const profession = document.getElementById('edit-m-profession').value.trim();
+            const isMarried = document.getElementById('edit-m-is-married').checked;
+            const gender = document.getElementById('edit-m-gender').value;
+            const vital = document.getElementById('edit-m-vital').value;
+            const birthdate = document.getElementById('edit-m-birthdate').value;
+            const birthplace = document.getElementById('edit-m-birthplace').value.trim();
+            
+            const deathdate = vital === 'décédé' ? document.getElementById('edit-m-deathdate').value : "";
+            const deathplace = vital === 'décédé' ? document.getElementById('edit-m-deathplace').value.trim() : "";
+
+            const fatherName = isAnc ? "" : (document.getElementById('edit-m-father-name').value.trim() || "");
+            const fatherOrigin = isAnc ? "" : (document.getElementById('edit-m-father-origin').value.trim() || "");
+            const motherName = isAnc ? "" : (document.getElementById('edit-m-mother-name').value.trim() || "");
+            const motherOrigin = isAnc ? "" : (document.getElementById('edit-m-mother-origin').value.trim() || "");
+            
+            const spouses = [];
+            if (isMarried) {
+                const count = parseInt(document.getElementById('edit-m-spouse-count').value) || 1;
+                for (let i = 0; i < count; i++) {
+                    const nameInput = document.querySelector(`input[name="edit-m-spouse-name-${i}"]`);
+                    const originInput = document.querySelector(`input[name="edit-m-spouse-origin-${i}"]`);
+                    const phoneInput = document.querySelector(`input[name="edit-m-spouse-phone-${i}"]`);
+                    
+                    const spouseName = nameInput ? nameInput.value.trim() : '';
+                    const spouseOrigin = originInput ? originInput.value.trim() : '';
+                    const spousePhone = phoneInput ? phoneInput.value.trim() : '';
+                    
+                    if (spouseName || spouseOrigin || spousePhone) {
+                        spouses.push({ name: spouseName, origin: spouseOrigin, phone: spousePhone, photo: null });
+                    }
+                }
+            }
+
+            const personalCode = document.getElementById('edit-m-personal-code').value.trim();
+            let isChef = document.getElementById('edit-m-is-chef').checked;
+            
+            if (isChef) {
+                const existingChefId = getCurrentChefMemberId();
+                if (existingChefId !== null && existingChefId !== id) {
+                    alert(`❌ Impossible : ${APP_STATE.members.find(m => m.id === existingChefId)?.name} est déjà désigné Chef de Famille.`);
+                    document.getElementById('edit-m-is-chef').checked = false;
+                    isChef = false;
+                }
+            }
+
+            const photoInput = document.getElementById('edit-m-photo');
+            const currentMemberData = APP_STATE.members[index];
+            const spousePhotoPromises = [];
+
+            if (isMarried) {
+                const count = parseInt(document.getElementById('edit-m-spouse-count').value) || 1;
+                for (let i = 0; i < count; i++) {
+                    const photoInputEl = document.querySelector(`input[name="edit-m-spouse-photo-${i}"]`);
+                    if (photoInputEl && photoInputEl.files && photoInputEl.files[0]) {
+                        const promise = new Promise((resolve) => {
+                            const reader = new FileReader();
+                            reader.onload = function(e) {
+                                const img = new Image();
+                                img.onload = function() {
+                                    const canvas = document.createElement('canvas');
+                                    ctx.drawImage(img, 0, 0, 300, 300);
+                                    if (spouses[i]) spouses[i].photo = canvas.toDataURL('image/jpeg', 0.7);
+                                    resolve();
+                                };
+                                img.src = e.target.result;
+                            };
+                            reader.readAsDataURL(photoInputEl.files[0]);
+                        });
+                        spousePhotoPromises.push(promise);
+                    } else if (currentMemberData.spouses && currentMemberData.spouses[i]) {
+                        if (spouses[i]) spouses[i].photo = currentMemberData.spouses[i].photo || null;
+                    }
+                }
+            }
+
+            const updatedFields = {
+                id, name, profession, isMarried, gender, vital, birthdate, birthplace, deathdate, deathplace, 
+                fatherName, fatherOrigin, motherName, motherOrigin, spouses, photo: currentMemberData.photo, isChef
+            };
+
+            const processSpousePhotos = () => {
+                if (spousePhotoPromises.length > 0) {
+                    Promise.all(spousePhotoPromises).then(() => finalizeMemberEdition(id, updatedFields, personalCode));
+                } else {
+                    finalizeMemberEdition(id, updatedFields, personalCode);
+                }
+            };
+
+            if (photoInput.files && photoInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = 300; canvas.height = 300;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, 300, 300);
+                        updatedFields.photo = canvas.toDataURL('image/jpeg', 0.7);
+                        processSpousePhotos();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(photoInput.files[0]);
+            } else {
+                processSpousePhotos();
+            }
+        };
+
+        function finalizeMemberEdition(id, updatedFields, personalCode) {
+            set(ref(db, `family_members/${id}`), updatedFields).then(() => {
+                if (personalCode && personalCode.length === 4 && /^\d{4}$/.test(personalCode)) {
+                    set(ref(db, `family_personal_codes/${id}`), { code: personalCode }).then(() => {
+                        if (updatedFields.isChef) set(secretCodeRef, personalCode);
+                    });
+                }
+                bootstrap.Modal.getInstance(document.getElementById('editMemberModal')).hide();
+                showToast("✨ Les modifications du membre ont été enregistrées avec succès.");
+            });
+        }
+
+        window.deleteMember = function(id) {
+            const userInput = prompt("⚠️ Entrez le code secret de sécurité pour confirmer la suppression :");
+            if (userInput === null) return;
+            if (userInput === APP_STATE.secretCode) {
+                remove(ref(db, `family_members/${id}`)).then(() => {
+                    remove(ref(db, `family_personal_codes/${id}`));
+                    showToast("💥 Membre supprimé du registre cloud avec succès.");
+                });
+            } else {
+                alert("❌ Code incorrect. Action de suppression annulée.");
+            }
+        };
+
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const [year, month, day] = dateString.split('-');
+            return `${day}/${month}/${year}`;
+        }
+
+        window.showToast = function(message, isError = false) {
+            const toastMessageEl = document.getElementById('toast-message');
+            const toastEl = document.getElementById('app-toast');
+            if(!toastMessageEl || !toastEl) return;
+            toastMessageEl.innerHTML = message;
+            toastEl.className = `toast align-items-center text-white border-0 rounded shadow bg-opacity-75 ${isError ? 'bg-danger' : 'bg-dark'}`;
+            new bootstrap.Toast(toastEl, { delay: 4000 }).show();
+        };
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
+            });
+        }
+
+        function updateNetworkBadge() {
+            const networkToast = document.getElementById('pwa-network-toast');
+            const networkText = document.getElementById('network-toast-text');
+            if (!networkToast || !networkText) return;
+            if (navigator.onLine) {
+                networkToast.className = "network-status-toast-mini status-online-mini";
+                networkText.textContent = "En Ligne";
+            } else {
+                networkToast.className = "network-status-toast-mini status-offline-mini";
+                networkText.textContent = "Hors Ligne";
+            }
+        }
+        window.addEventListener('online', updateNetworkBadge);
+        window.addEventListener('offline', updateNetworkBadge);
+        updateNetworkBadge();
+    </script>
+</body>
+</html>
